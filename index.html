@@ -10,29 +10,33 @@
 :root[data-theme=dark]{--bg:#0e0e12;--fg:#f2f2f3;--mut:#9a9ca0;--line:#2a2b30;--soft:#17171c;--hero:#000}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Helvetica Neue",Arial,sans-serif}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:28px;padding:0 32px;height:64px;overflow-x:auto}
-.logo{font-weight:700;letter-spacing:.28em;font-size:14px;white-space:nowrap}
-nav{display:flex;gap:26px;flex:1}nav a{color:var(--fg);text-decoration:none;font-size:14px;padding:22px 0;border-bottom:2px solid transparent;white-space:nowrap}nav a.on{border-color:var(--red)}
-.cta{background:var(--red);color:#fff;border:0;padding:11px 22px;font-size:13px;letter-spacing:.04em;cursor:pointer;border-radius:2px;white-space:nowrap}
-.tg{background:none;border:1px solid var(--line);color:var(--fg);padding:10px 14px;font-size:12px;cursor:pointer;border-radius:2px;white-space:nowrap}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:0 24px;height:64px;overflow-x:auto}
+.logo{font-weight:700;letter-spacing:.2em;font-size:13px;white-space:nowrap}
+nav{display:flex;gap:20px;flex:1}nav a{color:var(--fg);text-decoration:none;font-size:14px;padding:21px 0;border-bottom:2px solid transparent;white-space:nowrap}nav a.on{border-color:var(--red);font-weight:600}
+.cta{background:var(--red);color:#fff;border:0;padding:10px 20px;font-size:13px;letter-spacing:.04em;cursor:pointer;border-radius:2px;white-space:nowrap}
+.cta:disabled{opacity:.5;cursor:not-allowed}
+.tg{background:none;border:1px solid var(--line);color:var(--fg);padding:8px 12px;font-size:12px;cursor:pointer;border-radius:2px;white-space:nowrap}
+.area-sel{border:1px solid var(--red);color:var(--fg);background:var(--soft);padding:7px 10px;font-size:13px;font-weight:600;border-radius:2px;min-width:145px}
 .hero{background:var(--hero);color:#fff;padding:64px 32px;min-height:100vh}
-.hero small,.lbl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}.hero small{color:#aaa}
+.hero small,.lbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}.hero small{color:#aaa}
 .hero h1{font-size:clamp(30px,5vw,54px);line-height:1.08;margin:12px 0 36px;font-weight:600;max-width:760px}.hero h1 em{font-style:normal;color:var(--red)}
 .lg{max-width:440px;background:var(--bg);color:var(--fg);padding:28px;border-radius:2px}.lg h2{margin:0 0 16px}
-.wrap{max-width:1280px;margin:0 auto;padding:32px 32px 80px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:1px solid var(--line);margin-bottom:28px}
-.kpi{padding:22px;border-right:1px solid var(--line)}.kpi:last-child{border:0}.kpi b{display:block;font-size:28px;font-weight:600;margin-top:4px}
+.hint-box{margin-top:16px;padding:10px 12px;background:var(--soft);border-left:3px solid var(--red);font-size:12px;color:var(--mut);line-height:1.6}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 32px 80px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:1px solid var(--line);margin-bottom:24px}
+.kpi{padding:20px;border-right:1px solid var(--line)}.kpi:last-child{border:0}.kpi b{display:block;font-size:28px;font-weight:600;margin-top:4px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px}.card{border:1px solid var(--line);padding:24px}
-h2{font-size:24px;font-weight:600;margin:0 0 18px}
-.bar{display:grid;grid-template-columns:150px 1fr 70px;gap:12px;align-items:center;font-size:13px;margin:10px 0}.bar i{display:block;height:8px;background:var(--fg)}.bar i.r{background:var(--red)}.bar span:last-child{text-align:right;color:var(--mut)}
+h2{font-size:22px;font-weight:600;margin:0 0 16px}
+.bar{display:grid;grid-template-columns:160px 1fr 60px;gap:12px;align-items:center;font-size:13px;margin:10px 0}.bar i{display:block;height:8px;background:var(--fg)}.bar i.r{background:var(--red)}.bar span:last-child{text-align:right;color:var(--mut)}
 .tools{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
-input,select,textarea{background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:10px 12px;font:inherit;font-size:14px;border-radius:2px;min-width:150px}
+input,select,textarea{background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:9px 12px;font:inherit;font-size:14px;border-radius:2px;min-width:150px}
 textarea{width:100%;min-height:80px}.tools input[type=search]{flex:1;min-width:220px}
 .tw{overflow-x:auto;border:1px solid var(--line)}table{border-collapse:collapse;width:100%;min-width:900px;font-size:13px}
 th{background:var(--soft);text-align:left;padding:12px 14px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
 td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.row:hover td{background:var(--soft)}td input[type=checkbox],th input[type=checkbox]{min-width:0}
 .tag{display:inline-block;padding:2px 10px;border:1px solid;font-size:11px;white-space:nowrap}.c{color:#0a7a3d}.h{color:var(--mut)}.r{color:var(--red)}.b{color:#b26a00}.sx{color:var(--red)}
 .prog{height:6px;background:var(--soft);margin:6px 0}.prog i{display:block;height:100%;background:var(--red)}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--red);padding:10px 16px;margin-bottom:20px;font-size:13px}
 #dr{position:fixed;inset:0 0 0 auto;width:min(480px,100%);background:var(--bg);border-left:1px solid var(--line);padding:calc(24px + env(safe-area-inset-top,0px)) 26px 26px;overflow:auto;transform:translateX(100%);transition:transform .25s;z-index:9}
 #dr.o{transform:none}#dr h3{font-size:22px;margin:6px 0 8px}#dr h4{margin:22px 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 #dr .x{float:right;background:none;border:0;font-size:26px;color:var(--fg);cursor:pointer}#dr label{display:block;font-size:12px;color:var(--mut);margin-top:12px}#dr label select,#dr label input{display:block;width:100%;margin-top:4px;color:var(--fg)}
@@ -42,84 +46,341 @@ td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.r
 </style>
 </head>
 <body>
-<section class="hero" id="login"><small>Quản lý &amp; xác minh người hưởng lương hưu, trợ cấp BHXH</small>
-<h1>Xác minh người hưởng. <em>Chính xác</em> từng hồ sơ.</h1>
-<div class="lg"><h2>Đăng nhập</h2><input id="lu" placeholder="Tên đăng nhập" autocomplete="username" style="width:100%;margin-bottom:10px"><input id="lp" type="password" placeholder="Mật khẩu" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()" style="width:100%;margin-bottom:14px">
-<button class="cta" onclick="login()">Đăng nhập</button><p id="le" class="sx"></p>
-</div></section>
+<section class="hero" id="login">
+  <small>Quản lý &amp; xác minh người hưởng lương hưu, trợ cấp BHXH</small>
+  <h1>Xác minh người hưởng. <em>Chính xác</em> từng hồ sơ.</h1>
+  <div class="lg">
+    <h2>Đăng nhập hệ thống</h2>
+    <input id="lu" placeholder="Tên đăng nhập" autocomplete="username" style="width:100%;margin-bottom:10px">
+    <input id="lp" type="password" placeholder="Mật khẩu" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()" style="width:100%;margin-bottom:14px">
+    <button class="cta" style="width:100%" onclick="login()">Đăng nhập</button>
+    <p id="le" class="sx"></p>
+    <div class="hint-box">
+      <div><strong>Tài khoản mặc định:</strong></div>
+      <div>• Quản trị viên (Admin): <code>thanh</code> / <code>thanh</code></div>
+      <div>• Cộng tác viên tạm (CTV): <code>ctv</code> / <code>ctv</code></div>
+    </div>
+  </div>
+</section>
+
 <div id="app" hidden>
-<header><div class="logo">XÁC MINH NGƯỜI HƯỞNG</div><nav id="nav"></nav><span id="who" class="lbl"></span><button class="tg" id="tg"></button><button class="tg" onclick="pw()">Đổi mật khẩu</button><button class="tg" onclick="logout()">Đăng xuất</button></header>
-<main class="wrap" id="main"></main>
-<footer>Dữ liệu đọc trực tiếp từ Google Sheet và ghi kết quả xác minh ngược vào Sheet. Mỗi CTV chỉ xem và cập nhật được hồ sơ được giao cho mình.</footer></div>
+  <header>
+    <div class="logo">XÁC MINH BHXH</div>
+    <select id="areaSel" class="area-sel" onchange="switchArea(this.value)" title="Chọn khu vực làm việc"></select>
+    <nav id="nav"></nav>
+    <span id="who" class="lbl"></span>
+    <button class="tg" id="tg"></button>
+    <button class="tg" onclick="pw()">Đổi MK</button>
+    <button class="tg" onclick="logout()">Đăng xuất</button>
+  </header>
+  <main class="wrap" id="main"></main>
+  <footer>
+    Nguồn dữ liệu: Google Sheet <strong>Dữ liệu gốc Website - Xác minh người hưởng (03 khu vực)</strong>.
+    Mỗi CTV chỉ xem và cập nhật được hồ sơ được giao cho mình.
+  </footer>
+</div>
 <aside id="dr"></aside>
+
 <script>
-const TT={1:"Còn sống (thông tin không thay đổi)",2:"Còn sống (có điều chỉnh thông tin)",3:"Đã mất (kèm báo tử về PKD)",4:"Đã mất (không xin được báo tử)",5:"Đi nơi khác",6:"Sai địa chỉ, không tìm thấy tại nơi cư trú",7:"Lý do khác (ghi ở cột ghi chú)"};
-const HT={1:"XM qua điện thoại",2:"XM tại địa chỉ",3:"Người hưởng trực tiếp đến XM khi nhận thư của BĐ",4:"Người hưởng điện thoại đến XM khi nhận thư của BĐ"};
-const TODAY=new Date().toISOString().slice(0,10);
-const $=id=>document.getElementById(id),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let U=[],R=[],TOKEN="";
-let me=null,tab="",sel=new Set(),pre="",vis=[];
-const cur=()=>me,base=()=>R,nm=u=>(U.find(x=>x.u==u)||{}).n||u||"Chưa giao";
-const mk=r=>"••••••••"+String(r.c).slice(-4),mp=r=>r.ph||"—";
-const tag=r=>{if(!r.v)return'<span class="tag h">Chưa xác minh</span>';const k=r.v.tt;return`<span class="tag ${k<3?"c":k<5?"r":"b"}">${TT[k]}</span>`};
-const bars=(rows,fmt,red)=>{const m=Math.max(1,...rows.map(r=>r[1]));return rows.map(r=>`<div class="bar"><span>${r[0]}</span><i class="${red?"r":""}" style="width:${r[1]/m*100}%"></i><span>${fmt(r)}</span></div>`).join("")};
-const kp=a=>`<div class="kpis">${a.map(k=>`<div class="kpi"><span class="lbl">${k[0]}</span><b>${k[1]}</b></div>`).join("")}</div>`;
-const pc=(d,t)=>t?Math.round(d/t*100)+"%":"0%";
-const cleanErr=e=>String((e&&e.message)||e).replace(/^(Error|Exception):\s*/,"").replace(/^PHIEN_HET_HAN:\s*/,"");
-const call=(fn,...a)=>new Promise((ok,no)=>{const g=google.script.run.withSuccessHandler(ok).withFailureHandler(no);g[fn](...a)});
-async function api(fn,...a){try{return await call(fn,TOKEN,...a)}catch(e){if(String((e&&e.message)||e).includes("PHIEN_HET_HAN")){logout(cleanErr(e),1)}throw e}}
-const warn=e=>{$("main").insertAdjacentHTML("afterbegin",`<p class="sx">${esc(cleanErr(e))}</p>`)};
-async function login(){const e=$("le");e.textContent="Đang đăng nhập…";try{const r=await call("login",$("lu").value.trim(),$("lp").value);TOKEN=r.token;me={role:r.role,u:r.u,n:r.n};try{sessionStorage.setItem("tk",JSON.stringify({t:TOKEN,m:me}))}catch(x){}$("lp").value="";await enter()}catch(x){e.textContent=cleanErr(x)}}
-async function enter(){tab=me.role=="admin"?"ov":"my";$("login").hidden=true;$("app").hidden=false;$("main").innerHTML='<p class="lbl">Đang tải dữ liệu…</p>';$("nav").innerHTML="";await reload(1)}
-async function reload(first){try{const d=await api("getData");R=d.rows;U=d.users||[];render()}catch(e){if(!first)warn(e)}}
-function logout(msg,silent){if(TOKEN&&!silent)call("logout",TOKEN).catch(()=>{});TOKEN="";me=null;R=[];U=[];sel.clear();try{sessionStorage.removeItem("tk")}catch(x){}$("dr").classList.remove("o");$("app").hidden=true;$("login").hidden=false;$("le").textContent=msg||""}
-const AT=[["ov","Tổng quan"],["ls","Danh sách người hưởng"],["us","Cộng tác viên"]],CT=[["my","Danh sách & Tiến độ"],["rs","Kết quả xác minh"]];
-function go(t,p){tab=t;pre=p||"";render()}
-function render(){$("nav").innerHTML=(me.role=="admin"?AT:CT).map(t=>`<a href="#" class="${t[0]==tab?"on":""}" onclick="go('${t[0]}');return false">${t[1]}</a>`).join("");
-$("who").textContent=me.role=="admin"?"Quản trị viên":cur().n;$("main").innerHTML=({ov,ls,us,my:ls,rs:ls})[tab]();if($("tb"))fillTable()}
-function ov(){const d=R.filter(r=>r.v).length,g=R.filter(r=>r.ctv).length;
-return kp([["Tổng người hưởng",R.length],["Đã giao CTV",g],["Chưa giao",R.length-g],["Đã xác minh",d],["Hoàn thành",pc(d,R.length)]])+`<div class="grid"><div class="card"><span class="lbl">Kết quả xác minh theo tình trạng</span>${bars(Object.keys(TT).map(k=>[TT[k].split(" (")[0]+" ("+k+")",R.filter(r=>r.v&&r.v.tt==k).length]),r=>r[1],1)}</div>
-<div class="card"><span class="lbl">Tiến độ theo cộng tác viên</span>${U.map(u=>{const a=R.filter(r=>r.ctv==u.u),d=a.filter(r=>r.v).length;return`<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span>${esc(u.n)}</span><b>${d}/${a.length} · ${pc(d,a.length)}</b></div><div class="prog"><i style="width:${a.length?d/a.length*100:0}%"></i></div></div>`}).join("")}</div></div>`}
-function ls(){const adm=me.role=="admin",b=base(),d=b.filter(r=>r.v).length,rs=tab=="rs",W=[...new Set(R.map(r=>r.w))];
-const head=rs?"":kp(adm?[["Tổng",b.length],["Đã xác minh",d],["Chưa xác minh",b.length-d],["Hoàn thành",pc(d,b.length)]]:[["Được giao",b.length],["Đã xác minh",d],["Còn lại",b.length-d],["Hoàn thành",pc(d,b.length)]]);
-const prog=!rs&&!adm?`<div class="prog" style="height:10px;margin:-10px 0 22px"><i style="width:${b.length?d/b.length*100:0}%"></i></div>`:"";
-return head+prog+`<h2>${rs?"Kết quả xác minh của tôi":adm?"Danh sách người hưởng":"Danh sách được giao"}</h2><div class="tools"><input type="search" id="q" placeholder="Tìm họ tên, địa chỉ, số CCCD…" oninput="fillTable()">
-${adm?`<select id="fc" onchange="fillTable()"><option value="">Tất cả CTV</option><option value="_"${pre=="_"?" selected":""}>Chưa giao</option>${U.map(u=>`<option value="${u.u}"${pre==u.u?" selected":""}>${esc(u.n)}</option>`).join("")}</select>`:""}
-${rs?"":`<select id="fs" onchange="fillTable()"><option value="">Mọi trạng thái</option><option value="d">Đã xác minh</option><option value="n">Chưa xác minh</option></select>`}
-<select id="fw" onchange="fillTable()"><option value="">Tất cả phường/xã</option>${W.map(w=>`<option>${w}</option>`).join("")}</select></div>
-${adm?`<div class="tools"><select id="as">${U.filter(u=>!u.lock).map(u=>`<option value="${u.u}">${esc(u.n)}</option>`).join("")}</select><button class="cta" onclick="assign()">Giao cho CTV</button><span id="sc" class="lbl"></span><span id="am" class="ok"></span></div>`:""}
-<div class="tw"><table><thead><tr>${adm?'<th><input type="checkbox" onchange="selAll(this.checked)"></th>':""}<th>STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>Phường/Xã</th>${rs?"<th>Tình trạng</th><th>Ngày XM</th><th>Hình thức</th><th>Ghi chú</th>":`<th>Loại hưởng</th><th>CCCD</th>${adm?"<th>CTV</th>":""}<th>Kết quả</th>`}</tr></thead><tbody id="tb"></tbody></table></div><p class="lbl" id="cnt"></p>`}
-function fillTable(){const q=($("q").value||"").toLowerCase(),fc=$("fc")?$("fc").value:"",fs=$("fs")?$("fs").value:"",fw=$("fw").value,adm=me.role=="admin",rs=tab=="rs";
-vis=base().filter(r=>(!q||(r.n+r.ad+r.c).toLowerCase().includes(q))&&(!fc||(fc=="_"?!r.ctv:r.ctv==fc))&&(!fs||(fs=="d"?r.v:!r.v))&&(!fw||r.w==fw)&&(!rs||r.v));
-$("tb").innerHTML=vis.slice(0,300).map(r=>`<tr class="row" onclick="op(${r.i})">${adm?`<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.i)?"checked":""} onchange="tk(${r.i},this.checked)"></td>`:""}<td>${r.i}</td><td>${esc(r.n)}</td><td>${r.dob}</td><td>${r.w}</td>${rs?`<td>${tag(r)}</td><td>${r.v.ngay.split("-").reverse().join("/")}</td><td>${HT[r.v.ht].split(" khi")[0]}</td><td>${esc(r.v.gc)}</td>`:`<td>${esc(r.t)}</td><td>${mk(r)}</td>${adm?`<td>${esc(nm(r.ctv))}</td>`:""}<td>${tag(r)}</td>`}</tr>`).join("")||'<tr><td colspan="9" style="color:var(--mut)">Không có dữ liệu</td></tr>';
-$("cnt").textContent=vis.length+" hồ sơ"+(vis.length>300?" (hiển thị 300 hồ sơ đầu, hãy lọc để thu hẹp)":"");if($("sc"))$("sc").textContent="Đã chọn "+sel.size}
-function tk(i,on){on?sel.add(i):sel.delete(i);$("sc").textContent="Đã chọn "+sel.size}
-function selAll(on){vis.forEach(r=>on?sel.add(r.i):sel.delete(r.i));fillTable()}
-async function assign(){if(!sel.size)return $("am").textContent="Hãy chọn ít nhất 1 hồ sơ";const u=$("as").value,ids=[...sel];$("am").textContent="Đang giao…";try{await api("assign",ids,u);sel.clear();await reload();$("am").textContent="Đã giao "+ids.length+" hồ sơ cho "+nm(u)+" (kết quả cũ, nếu đổi người phụ trách, được xóa)"}catch(e){$("am").textContent=cleanErr(e)}}
-function us(){return`<h2>Cộng tác viên</h2><div class="card" style="margin-bottom:24px"><span class="lbl">Tạo tài khoản CTV</span><div class="tools" style="margin-top:12px"><input id="nn" placeholder="Họ và tên"><input id="nu" placeholder="Tên đăng nhập"><input id="np" type="password" placeholder="Mật khẩu"><input id="nt" placeholder="Số điện thoại"><button class="cta" onclick="addU()">+ Tạo user</button></div><span id="um" class="sx"></span></div>
-<div class="tw"><table><thead><tr><th>Họ tên</th><th>Tài khoản</th><th>SĐT</th><th>Được giao</th><th>Đã XM</th><th>Trạng thái</th><th></th></tr></thead><tbody>${U.map((u,k)=>{const a=R.filter(r=>r.ctv==u.u);return`<tr><td>${esc(u.n)}</td><td>${esc(u.u)}</td><td>${esc(u.ph)}</td><td>${a.length}</td><td>${a.filter(r=>r.v).length} (${pc(a.filter(r=>r.v).length,a.length)})</td><td><span class="tag ${u.lock?"r":"c"}">${u.lock?"Đã khóa":"Hoạt động"}</span></td><td><button class="tg" onclick="go('ls','${u.u}')">Xem danh sách</button> <button class="tg" onclick="lockU('${esc(u.u)}',${u.lock?0:1})">${u.lock?"Mở khóa":"Khóa"}</button> <button class="tg" onclick="pw('${esc(u.u)}')">Đặt lại MK</button></td></tr>`}).join("")}</tbody></table></div>`}
-async function addU(){const n=$("nn").value.trim(),u=$("nu").value.trim().toLowerCase(),p=$("np").value,t=$("nt").value.trim(),m=$("um");
-if(!n||!u||p.length<6)return m.textContent="Nhập họ tên, tên đăng nhập và mật khẩu từ 6 ký tự";m.textContent="Đang tạo…";try{await api("createUser",{n,u,p,ph:t});await reload()}catch(e){m.textContent=cleanErr(e)}}
-async function lockU(u,f){try{await api("setLock",u,f);await reload()}catch(e){warn(e)}}
-function pw(u){$("dr").innerHTML=`<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button><h3>${u?"Đặt lại mật khẩu: "+esc(nm(u)):"Đổi mật khẩu"}</h3>${u?"":'<label>Mật khẩu hiện tại<input id="p0" type="password"></label>'}<label>Mật khẩu mới (từ 6 ký tự)<input id="p1" type="password"></label><p id="er" class="sx"></p><button class="cta" onclick="pwSave(${u?"'"+esc(u)+"'":"null"})">Lưu</button>`;$("dr").classList.add("o")}
-async function pwSave(u){const e=$("er"),n=$("p1").value;if(n.length<6)return e.textContent="Mật khẩu mới từ 6 ký tự";e.textContent="Đang lưu…";try{u?await api("resetPassword",u,n):await api("changePassword",$("p0").value,n);$("dr").classList.remove("o")}catch(x){e.textContent=cleanErr(x)}}
-function op(i){const r=R.find(x=>x.i==i),v=r.v||{tt:"",adj:{},ngay:TODAY,ht:"",ten:me.role=="ctv"?cur().n:"",gc:""},A=v.adj||{},row=(k,x)=>`<div class="r2"><span>${k}</span><b>${esc(x)}</b></div>`;
-const opt=(O,s)=>'<option value="">— Chọn —</option>'+Object.keys(O).map(k=>`<option value="${k}"${k==s?" selected":""}>${k}/ ${O[k]}</option>`).join("");
-$("dr").innerHTML=`<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button><span class="lbl">STT ${r.i} · ${esc(r.t)}</span><h3>${esc(r.n)}</h3>${tag(r)}<div style="margin-top:14px">${row("Ngày sinh / Giới tính",r.dob+" · "+r.sex)}${row("Phường/Xã",r.w)}${row("Địa chỉ",r.ad)}${row("CCCD",r.c||"—")}${row("Số điện thoại",mp(r))}${row("CTV phụ trách",nm(r.ctv))}</div>
-<h4>Thông tin xác minh</h4><label>Tình trạng (chọn 1 trong 7)<select id="f_tt" onchange="$('adj').hidden=this.value!=2">${opt(TT,v.tt)}</select></label>
-<div id="adj" ${v.tt==2?"":"hidden"}><h4>Thông tin điều chỉnh (nếu có)</h4><label>Số CCCD<input id="a_c" value="${esc(A.cccd)}"></label><label>Ngày cấp<input id="a_n" type="date" value="${esc(A.ngay)}"></label><label>Nơi cấp<input id="a_o" value="${esc(A.noi)}"></label><label>Địa chỉ cư trú<input id="a_d" value="${esc(A.dc)}"></label><label>Số điện thoại<input id="a_s" value="${esc(A.sdt)}"></label></div>
-<label>Ngày xác minh<input id="f_n" type="date" value="${v.ngay}"></label><label>Hình thức xác minh (chọn 1 trong 4)<select id="f_h">${opt(HT,v.ht)}</select></label><label>Tên người xác minh<input id="f_t" value="${esc(v.ten)}"></label>
-<label>Ghi chú<textarea id="f_g" placeholder="Ghi rõ các nội dung cần lưu ý: 1/ Đã gửi báo tử về PKD ngày…người nhận; 2/ Ghi chú các lý do khác">${esc(v.gc)}</textarea></label><p id="er" class="sx"></p><button class="cta" onclick="save(${i})">Lưu kết quả</button>`;$("dr").classList.add("o")}
-async function save(i){const r=R.find(x=>x.i==i),g=id=>$(id).value.trim(),tt=+g("f_tt"),e=$("er");
-if(!tt||!g("f_n")||!g("f_h")||!g("f_t"))return e.textContent="Cần nhập: tình trạng, ngày xác minh, hình thức và tên người xác minh";
-const adj=tt==2?{cccd:g("a_c"),ngay:g("a_n"),noi:g("a_o"),dc:g("a_d"),sdt:g("a_s")}:{};
-if(tt==2&&!Object.values(adj).some(x=>x))return e.textContent="Tình trạng 2 cần nhập ít nhất một thông tin điều chỉnh";
-if(tt==7&&!g("f_g"))return e.textContent="Lý do khác: vui lòng ghi rõ ở cột ghi chú";
-e.textContent="Đang lưu…";try{await api("saveResult",i,{tt,adj,ngay:g("f_n"),ht:+g("f_h"),ten:g("f_t"),gc:g("f_g")});$("dr").classList.remove("o");await reload()}catch(x){e.textContent=cleanErr(x)}}
-let tm="auto";try{tm=localStorage.getItem("tm")||"auto"}catch(e){}
-function setTm(){const r=document.documentElement;tm=="auto"?r.removeAttribute("data-theme"):r.setAttribute("data-theme",tm);$("tg").textContent={auto:"◐ Tự động",light:"☀ Sáng",dark:"☾ Tối"}[tm]}
-$("tg").onclick=()=>{tm={auto:"light",light:"dark",dark:"auto"}[tm];try{localStorage.setItem("tm",tm)}catch(e){}setTm()};setTm();
-try{const z=JSON.parse(sessionStorage.getItem("tk")||"null");if(z&&z.t){TOKEN=z.t;me=z.m;enter()}}catch(e){}
+const DEFAULT_GID = 1283705086;
+const DEFAULT_AREAS = [
+  { gid: 1283705086, name: "Tân Sơn Hòa" },
+  { gid: 1283705087, name: "Hòa Hưng" },
+  { gid: 1283705088, name: "Tân Phú" }
+];
+
+const TT = {
+  1: "Còn sống (thông tin không thay đổi)",
+  2: "Còn sống (có điều chỉnh thông tin)",
+  3: "Đã mất (kèm báo tử về PKD)",
+  4: "Đã mất (không xin được báo tử)",
+  5: "Đi nơi khác",
+  6: "Sai địa chỉ, không tìm thấy tại nơi cư trú",
+  7: "Lý do khác (ghi ở cột ghi chú)"
+};
+const HT = {
+  1: "XM qua điện thoại",
+  2: "XM tại địa chỉ",
+  3: "Người hưởng trực tiếp đến XM khi nhận được thư của BĐ",
+  4: "Người hưởng điện thoại đến XM khi nhận được thư của BĐ"
+};
+
+const TODAY = new Date().toISOString().slice(0, 10);
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let U = [], R = [], AREAS = [...DEFAULT_AREAS], CUR_GID = DEFAULT_GID, CUR_AREA = "Tân Sơn Hòa", TOKEN = "";
+let me = null, tab = "", sel = new Set(), pre = "", vis = [];
+
+const cur = () => me;
+const base = () => R;
+const nm = u => (U.find(x => x.u == u) || {}).n || (u === "ctv" ? "Cộng tác viên (Tạm)" : u || "Chưa giao");
+const mk = r => r.c ? "••••••••" + String(r.c).slice(-4) : "—";
+const mp = r => r.ph || "—";
+const tag = r => {
+  if (!r.v) return '<span class="tag h">Chưa xác minh</span>';
+  const k = r.v.tt;
+  return `<span class="tag ${k < 3 ? "c" : k < 5 ? "r" : "b"}">${TT[k] || "Đã xác minh"}</span>`;
+};
+const bars = (rows, fmt, red) => {
+  const m = Math.max(1, ...rows.map(r => r[1]));
+  return rows.map(r => `<div class="bar"><span>${r[0]}</span><i class="${red ? "r" : ""}" style="width:${r[1] / m * 100}%"></i><span>${fmt(r)}</span></div>`).join("");
+};
+const kp = a => `<div class="kpis">${a.map(k => `<div class="kpi"><span class="lbl">${k[0]}</span><b>${k[1]}</b></div>`).join("")}</div>`;
+const pc = (d, t) => t ? Math.round(d / t * 100) + "%" : "0%";
+const cleanErr = e => String((e && e.message) || e).replace(/^(Error|Exception):\s*/, "").replace(/^PHIEN_HET_HAN:\s*/, "");
+
+/* Gọi Google Apps Script (hỗ trợ chạy offline/preview báo lỗi rõ ràng nếu mở file cục bộ chưa nhúng GAS) */
+const hasGAS = () => typeof google !== "undefined" && google.script && google.script.run;
+const call = (fn, ...a) => new Promise((ok, no) => {
+  if (!hasGAS()) {
+    no(new Error("File đang mở độc lập ngoài Google Apps Script. Hãy triển khai Web App trong Apps Script để kết nối trực tiếp Google Sheet."));
+    return;
+  }
+  const g = google.script.run.withSuccessHandler(ok).withFailureHandler(no);
+  g[fn](...a);
+});
+
+async function api(fn, ...a) {
+  try {
+    return await call(fn, TOKEN, ...a);
+  } catch (e) {
+    if (String((e && e.message) || e).includes("PHIEN_HET_HAN")) {
+      logout(cleanErr(e), 1);
+    }
+    throw e;
+  }
+}
+
+const warn = e => {
+  $("main").insertAdjacentHTML("afterbegin", `<p class="sx">${esc(cleanErr(e))}</p>`);
+};
+
+function renderAreaSelect() {
+  const el = $("areaSel");
+  if (!el) return;
+  el.innerHTML = AREAS.map(a => `<option value="${a.gid}"${String(a.gid) === String(CUR_GID) ? " selected" : ""}>Khu vực: ${esc(a.name)}</option>`).join("");
+}
+
+async function switchArea(gid) {
+  CUR_GID = Number(gid) || DEFAULT_GID;
+  const found = AREAS.find(a => String(a.gid) === String(CUR_GID));
+  if (found) CUR_AREA = found.name;
+  sel.clear();
+  $("dr").classList.remove("o");
+  $("main").innerHTML = `<p class="lbl">Đang tải dữ liệu khu vực ${esc(CUR_AREA)}…</p>`;
+  await reload(0);
+}
+
+async function login() {
+  const e = $("le");
+  const u = $("lu").value.trim().toLowerCase();
+  const p = $("lp").value;
+  if (!u || !p) { e.textContent = "Vui lòng nhập tên đăng nhập và mật khẩu"; return; }
+  e.textContent = "Đang đăng nhập…";
+
+  if (!hasGAS()) {
+    // Chế độ kiểm tra tài khoản mặc định khi mở trực tiếp file HTML cục bộ
+    if ((u === "thanh" && p === "thanh") || (u === "ctv" && p === "ctv")) {
+      TOKEN = "LOCAL_PREVIEW_" + u;
+      me = { role: u === "thanh" ? "admin" : "ctv", u: u, n: u === "thanh" ? "Đỗ Đức Thanh (Admin)" : "Cộng tác viên (Tạm)" };
+      U = [{ u: "ctv", n: "Cộng tác viên (Tạm)", ph: "", lock: 0 }];
+      R = [];
+      e.textContent = "";
+      $("lp").value = "";
+      tab = me.role === "admin" ? "ov" : "my";
+      $("login").hidden = true;
+      $("app").hidden = false;
+      renderAreaSelect();
+      render();
+      warn("Đang mở file HTML trực tiếp (chưa qua Google Apps Script Web App) nên chưa tải được dòng dữ liệu từ Google Sheet.");
+      return;
+    }
+    e.textContent = "Sai tên đăng nhập hoặc mật khẩu (mặc định: thanh/thanh hoặc ctv/ctv)";
+    return;
+  }
+
+  try {
+    const r = await call("login", u, p);
+    TOKEN = r.token;
+    me = { role: r.role, u: r.u, n: r.n };
+    try { sessionStorage.setItem("tk", JSON.stringify({ t: TOKEN, m: me, gid: CUR_GID })); } catch (x) {}
+    $("lp").value = "";
+    await enter();
+  } catch (x) {
+    e.textContent = cleanErr(x);
+  }
+}
+
+async function enter() {
+  tab = me.role === "admin" ? "ov" : "my";
+  $("login").hidden = true;
+  $("app").hidden = false;
+  renderAreaSelect();
+  $("main").innerHTML = '<p class="lbl">Đang tải dữ liệu…</p>';
+  $("nav").innerHTML = "";
+  await reload(1);
+}
+
+async function reload(first) {
+  try {
+    const d = await api("getData", CUR_GID);
+    R = d.rows || [];
+    U = d.users || [];
+    if (d.areas && d.areas.length) AREAS = d.areas;
+    if (d.activeGid) CUR_GID = d.activeGid;
+    if (d.activeArea) CUR_AREA = d.activeArea;
+    renderAreaSelect();
+    render();
+  } catch (e) {
+    if (!first) warn(e);
+  }
+}
+
+function logout(msg, silent) {
+  if (TOKEN && !silent && hasGAS()) call("logout", TOKEN).catch(() => {});
+  TOKEN = ""; me = null; R = []; U = []; sel.clear();
+  try { sessionStorage.removeItem("tk"); } catch (x) {}
+  $("dr").classList.remove("o");
+  $("app").hidden = true;
+  $("login").hidden = false;
+  $("le").textContent = msg || "";
+}
+
+const AT = [["ov", "Tổng quan"], ["ls", "Danh sách người hưởng"], ["us", "Cộng tác viên"]];
+const CT = [["my", "Danh sách & Tiến độ"], ["rs", "Kết quả xác minh"]];
+function go(t, p) { tab = t; pre = p || ""; render(); }
+
+function render() {
+  $("nav").innerHTML = (me.role === "admin" ? AT : CT).map(t => `<a href="#" class="${t[0] == tab ? "on" : ""}" onclick="go('${t[0]}');return false">${t[1]}</a>`).join("");
+  $("who").textContent = (me.role === "admin" ? "Admin: " : "CTV: ") + cur().n;
+  $("main").innerHTML = ({ ov, ls, us, my: ls, rs: ls })[tab]();
+  if ($("tb")) fillTable();
+}
+
+function areaBanner() {
+  return `<div class="banner">
+    <div>Đang làm việc tại khu vực: <strong>${esc(CUR_AREA)}</strong> (Sheet GID: <code>${CUR_GID}</code>)</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${AREAS.map(a => `<button class="${String(a.gid) === String(CUR_GID) ? "cta" : "tg"}" style="padding:5px 12px;font-size:12px" onclick="switchArea(${a.gid})">${esc(a.name)}</button>`).join("")}
+    </div>
+  </div>`;
+}
+
+function ov() {
+  const d = R.filter(r => r.v).length, g = R.filter(r => r.ctv).length;
+  return areaBanner()
+    + kp([["Tổng người hưởng", R.length], ["Đã giao CTV", g], ["Chưa giao", R.length - g], ["Đã xác minh", d], ["Hoàn thành", pc(d, R.length)]])
+    + `<div class="grid"><div class="card"><span class="lbl">Kết quả xác minh theo tình trạng (${esc(CUR_AREA)})</span>${bars(Object.keys(TT).map(k => [TT[k].split(" (")[0] + " (" + k + ")", R.filter(r => r.v && r.v.tt == k).length]), r => r[1], 1)}</div>
+<div class="card"><span class="lbl">Tiến độ theo cộng tác viên (${esc(CUR_AREA)})</span>${U.map(u => { const a = R.filter(r => r.ctv == u.u), done = a.filter(r => r.v).length; return `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span>${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pc(done, a.length)}</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`; }).join("") || '<p style="color:var(--mut);font-size:13px">Chưa có cộng tác viên</p>'}</div></div>`;
+}
+
+function ls() {
+  const adm = me.role === "admin", b = base(), d = b.filter(r => r.v).length, rs = tab === "rs", W = [...new Set(R.map(r => r.w).filter(Boolean))];
+  const head = rs ? "" : kp(adm ? [["Tổng (" + CUR_AREA + ")", b.length], ["Đã xác minh", d], ["Chưa xác minh", b.length - d], ["Hoàn thành", pc(d, b.length)]] : [["Được giao (" + CUR_AREA + ")", b.length], ["Đã xác minh", d], ["Còn lại", b.length - d], ["Hoàn thành", pc(d, b.length)]]);
+  const prog = !rs && !adm ? `<div class="prog" style="height:10px;margin:-10px 0 22px"><i style="width:${b.length ? d / b.length * 100 : 0}%"></i></div>` : "";
+  return areaBanner() + head + prog + `<h2>${rs ? "Kết quả xác minh của tôi" : adm ? "Danh sách người hưởng — " + esc(CUR_AREA) : "Danh sách được giao — " + esc(CUR_AREA)}</h2>
+<div class="tools"><input type="search" id="q" placeholder="Tìm họ tên, địa chỉ, số CCCD…" oninput="fillTable()">
+${adm ? `<select id="fc" onchange="fillTable()"><option value="">Tất cả CTV</option><option value="_"${pre == "_" ? " selected" : ""}>Chưa giao</option>${U.map(u => `<option value="${u.u}"${pre == u.u ? " selected" : ""}>${esc(u.n)} (${esc(u.u)})</option>`).join("")}</select>` : ""}
+${rs ? "" : `<select id="fs" onchange="fillTable()"><option value="">Mọi trạng thái</option><option value="d">Đã xác minh</option><option value="n">Chưa xác minh</option></select>`}
+<select id="fw" onchange="fillTable()"><option value="">Tất cả phường/xã</option>${W.map(w => `<option>${esc(w)}</option>`).join("")}</select></div>
+${adm ? `<div class="tools"><select id="as">${U.filter(u => !u.lock).map(u => `<option value="${u.u}">${esc(u.n)} (${esc(u.u)})</option>`).join("")}</select><button class="cta" onclick="assign()">Giao cho CTV</button><span id="sc" class="lbl"></span><span id="am" class="ok"></span></div>` : ""}
+<div class="tw"><table><thead><tr>${adm ? '<th><input type="checkbox" onchange="selAll(this.checked)"></th>' : ""}<th>STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>Phường/Xã</th>${rs ? "<th>Tình trạng</th><th>Ngày XM</th><th>Hình thức</th><th>Ghi chú</th>" : `<th>Loại hưởng</th><th>CCCD</th>${adm ? "<th>CTV</th>" : ""}<th>Kết quả</th>`}</tr></thead><tbody id="tb"></tbody></table></div><p class="lbl" id="cnt"></p>`;
+}
+
+function fillTable() {
+  const q = ($("q").value || "").toLowerCase(), fc = $("fc") ? $("fc").value : "", fs = $("fs") ? $("fs").value : "", fw = $("fw").value, adm = me.role === "admin", rs = tab === "rs";
+  vis = base().filter(r => (!q || (r.n + r.ad + r.c).toLowerCase().includes(q)) && (!fc || (fc == "_" ? !r.ctv : r.ctv == fc)) && (!fs || (fs == "d" ? r.v : !r.v)) && (!fw || r.w == fw) && (!rs || r.v));
+  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row" onclick="op(${r.i})">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.i) ? "checked" : ""} onchange="tk(${r.i},this.checked)"></td>` : ""}<td>${r.stt || r.i}</td><td>${esc(r.n)}</td><td>${r.dob}</td><td>${esc(r.w)}</td>${rs ? `<td>${tag(r)}</td><td>${r.v.ngay ? r.v.ngay.split("-").reverse().join("/") : ""}</td><td>${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td>${esc(r.v.gc)}</td>` : `<td>${esc(r.t)}</td><td>${mk(r)}</td>${adm ? `<td>${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r)}</td>`}</tr>`).join("") || '<tr><td colspan="9" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
+  $("cnt").textContent = vis.length + " hồ sơ" + (vis.length > 300 ? " (hiển thị 300 hồ sơ đầu, hãy lọc để thu hẹp)" : "");
+  if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size;
+}
+
+function tk(i, on) { on ? sel.add(i) : sel.delete(i); $("sc").textContent = "Đã chọn " + sel.size; }
+function selAll(on) { vis.forEach(r => on ? sel.add(r.i) : sel.delete(r.i)); fillTable(); }
+
+async function assign() {
+  if (!sel.size) return $("am").textContent = "Hãy chọn ít nhất 1 hồ sơ";
+  const u = $("as").value, ids = [...sel];
+  $("am").textContent = "Đang giao…";
+  try {
+    await api("assign", ids, u, CUR_GID);
+    sel.clear();
+    await reload();
+    $("am").textContent = "Đã giao " + ids.length + " hồ sơ khu vực " + CUR_AREA + " cho " + nm(u);
+  } catch (e) { $("am").textContent = cleanErr(e); }
+}
+
+function us() {
+  return areaBanner() + `<h2>Quản lý Cộng tác viên</h2>
+<div class="card" style="margin-bottom:24px"><span class="lbl">Tạo tài khoản CTV mới</span>
+<div class="tools" style="margin-top:12px"><input id="nn" placeholder="Họ và tên"><input id="nu" placeholder="Tên đăng nhập"><input id="np" type="password" placeholder="Mật khẩu (từ 3 ký tự)"><input id="nt" placeholder="Số điện thoại"><button class="cta" onclick="addU()">+ Tạo user</button></div><span id="um" class="sx"></span></div>
+<div class="tw"><table><thead><tr><th>Họ tên</th><th>Tài khoản</th><th>SĐT</th><th>Được giao (${esc(CUR_AREA)})</th><th>Đã XM</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${U.map(u => { const a = R.filter(r => r.ctv == u.u); return `<tr><td>${esc(u.n)}</td><td><code>${esc(u.u)}</code></td><td>${esc(u.ph)}</td><td>${a.length}</td><td>${a.filter(r => r.v).length} (${pc(a.filter(r => r.v).length, a.length)})</td><td><span class="tag ${u.lock ? "r" : "c"}">${u.lock ? "Đã khóa" : "Hoạt động"}</span></td><td><button class="tg" onclick="go('ls','${u.u}')">Xem danh sách</button> <button class="tg" onclick="lockU('${esc(u.u)}',${u.lock ? 0 : 1})">${u.lock ? "Mở khóa" : "Khóa"}</button> <button class="tg" onclick="pw('${esc(u.u)}')">Đặt lại MK</button></td></tr>`; }).join("")}</tbody></table></div>`;
+}
+
+async function addU() {
+  const n = $("nn").value.trim(), u = $("nu").value.trim().toLowerCase(), p = $("np").value, t = $("nt").value.trim(), m = $("um");
+  if (!n || !u || p.length < 3) return m.textContent = "Nhập họ tên, tên đăng nhập và mật khẩu từ 3 ký tự";
+  m.textContent = "Đang tạo…";
+  try { await api("createUser", { n, u, p, ph: t }); await reload(); } catch (e) { m.textContent = cleanErr(e); }
+}
+async function lockU(u, f) { try { await api("setLock", u, f); await reload(); } catch (e) { warn(e); } }
+
+function pw(u) {
+  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button><h3>${u ? "Đặt lại mật khẩu: " + esc(nm(u)) : "Đổi mật khẩu"}</h3>${u ? "" : '<label>Mật khẩu hiện tại<input id="p0" type="password"></label>'}<label>Mật khẩu mới (từ 3 ký tự)<input id="p1" type="password"></label><p id="er" class="sx"></p><button class="cta" onclick="pwSave(${u ? "'" + esc(u) + "'" : "null"})">Lưu</button>`;
+  $("dr").classList.add("o");
+}
+async function pwSave(u) {
+  const e = $("er"), n = $("p1").value;
+  if (n.length < 3) return e.textContent = "Mật khẩu mới từ 3 ký tự";
+  e.textContent = "Đang lưu…";
+  try { u ? await api("resetPassword", u, n) : await api("changePassword", $("p0").value, n); $("dr").classList.remove("o"); } catch (x) { e.textContent = cleanErr(x); }
+}
+
+function op(i) {
+  const r = R.find(x => x.i == i); if (!r) return;
+  const v = r.v || { tt: "", adj: {}, ngay: TODAY, ht: "", ten: me.role == "ctv" ? cur().n : "", gc: "" }, A = v.adj || {};
+  const row = (k, x) => `<div class="r2"><span>${k}</span><b>${esc(x)}</b></div>`;
+  const opt = (O, s) => '<option value="">— Chọn —</option>' + Object.keys(O).map(k => `<option value="${k}"${k == s ? " selected" : ""}>${k}/ ${O[k]}</option>`).join("");
+  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button><span class="lbl">${esc(CUR_AREA)} · STT ${r.stt || r.i} · ${esc(r.t)}</span><h3>${esc(r.n)}</h3>${tag(r)}
+<div style="margin-top:14px">${row("Ngày sinh / Giới tính", r.dob + " · " + r.sex)}${row("Phường/Xã", r.w)}${row("Địa chỉ", r.ad)}${row("CCCD", r.c || "—")}${row("Số điện thoại", mp(r))}${row("CTV phụ trách", nm(r.ctv))}</div>
+<h4>Thông tin xác minh</h4>
+<label>Tình trạng (chọn 1 trong 7)<select id="f_tt" onchange="$('adj').hidden=this.value!=2">${opt(TT, v.tt)}</select></label>
+<div id="adj" ${v.tt == 2 ? "" : "hidden"}><h4>Thông tin điều chỉnh (nếu có)</h4><label>Số CCCD<input id="a_c" value="${esc(A.cccd)}"></label><label>Ngày cấp<input id="a_n" type="date" value="${esc(A.ngay)}"></label><label>Nơi cấp<input id="a_o" value="${esc(A.noi)}"></label><label>Địa chỉ cư trú<input id="a_d" value="${esc(A.dc)}"></label><label>Số điện thoại<input id="a_s" value="${esc(A.sdt)}"></label></div>
+<label>Ngày xác minh<input id="f_n" type="date" value="${v.ngay || TODAY}"></label>
+<label>Hình thức xác minh (chọn 1 trong 4)<select id="f_h">${opt(HT, v.ht)}</select></label>
+<label>Tên người xác minh<input id="f_t" value="${esc(v.ten)}"></label>
+<label>Ghi chú<textarea id="f_g" placeholder="Ghi rõ các nội dung cần lưu ý: 1/ Đã gửi báo tử về PKD ngày…người nhận; 2/ Ghi chú các lý do khác">${esc(v.gc)}</textarea></label>
+<p id="er" class="sx"></p><button class="cta" onclick="save(${i})">Lưu kết quả</button>`;
+  $("dr").classList.add("o");
+}
+
+async function save(i) {
+  const g = id => $(id).value.trim(), tt = +g("f_tt"), e = $("er");
+  if (!tt || !g("f_n") || !g("f_h") || !g("f_t")) return e.textContent = "Cần nhập: tình trạng, ngày xác minh, hình thức và tên người xác minh";
+  const adj = tt == 2 ? { cccd: g("a_c"), ngay: g("a_n"), noi: g("a_o"), dc: g("a_d"), sdt: g("a_s") } : {};
+  if (tt == 2 && !Object.values(adj).some(x => x)) return e.textContent = "Tình trạng 2 cần nhập ít nhất một thông tin điều chỉnh";
+  if (tt == 7 && !g("f_g")) return e.textContent = "Lý do khác: vui lòng ghi rõ ở cột ghi chú";
+  e.textContent = "Đang lưu…";
+  try {
+    await api("saveResult", i, { tt, adj, ngay: g("f_n"), ht: +g("f_h"), ten: g("f_t"), gc: g("f_g") }, CUR_GID);
+    $("dr").classList.remove("o");
+    await reload();
+  } catch (x) { e.textContent = cleanErr(x); }
+}
+
+let tm = "auto"; try { tm = localStorage.getItem("tm") || "auto"; } catch (e) {}
+function setTm() { const r = document.documentElement; tm == "auto" ? r.removeAttribute("data-theme") : r.setAttribute("data-theme", tm); $("tg").textContent = { auto: "◐ Tự động", light: "☀ Sáng", dark: "☾ Tối" }[tm]; }
+$("tg").onclick = () => { tm = { auto: "light", light: "dark", dark: "auto" }[tm]; try { localStorage.setItem("tm", tm); } catch (e) {} setTm(); }; setTm();
+
+try {
+  const z = JSON.parse(sessionStorage.getItem("tk") || "null");
+  if (z && z.t && hasGAS()) {
+    TOKEN = z.t; me = z.m;
+    if (z.gid) CUR_GID = z.gid;
+    enter();
+  }
+} catch (e) {}
 </script>
 </body>
 </html>
