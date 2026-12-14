@@ -131,7 +131,7 @@ const pc = (d, t) => t ? Math.round(d / t * 100) + "%" : "0%";
 const cleanErr = e => String((e && e.message) || e).replace(/^(Error|Exception):\s*/, "").replace(/^PHIEN_HET_HAN:\s*/, "");
 
 /* Cấu hình link Web App Google Apps Script (/exec) khi chạy độc lập trên GitHub Pages hoặc mở trực tiếp file HTML */
-const API_URL = ""; // Dán link https://script.google.com/macros/s/.../exec vào đây nếu chạy ngoài Apps Script
+const API_URL = "https://script.google.com/macros/s/AKfycby5iMXMZo_ES8a6q_7GJhbEhysQ3PLsZkTbad_ykllqYpOhp1v0y2PQHMGbihtMnX17/exec"; // Dán link https://script.google.com/macros/s/.../exec vào đây nếu chạy ngoài Apps Script
 
 const hasGAS = () => typeof google !== "undefined" && google.script && google.script.run;
 const getApiUrl = () => {
