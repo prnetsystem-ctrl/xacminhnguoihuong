@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Quản lý & Thống kê Bảo hiểm Xe 2026</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff;--fg:#010205;--mut:#6b6d70;--line:#e3e4e5;--soft:#f5f5f6;--red:#d5001c;--green:#0a7a3d;--blue:#0068ff;--hero:#010205;--herofg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e0e12;--fg:#f2f2f3;--mut:#9a9ca0;--line:#2a2b30;--soft:#17171c;--hero:#000;--herofg:#fff}}
+:root[data-theme=dark]{--bg:#0e0e12;--fg:#f2f2f3;--mut:#9a9ca0;--line:#2a2b30;--soft:#17171c;--hero:#000;--herofg:#fff}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Helvetica Neue",Arial,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:24px;padding:0 32px;height:64px;overflow-x:auto}
+.logo{font-weight:700;letter-spacing:.32em;font-size:15px;white-space:nowrap}
+/* Thanh điều hướng kèm slide màu nhận biết tab đang chọn */
+nav{position:relative;display:flex;gap:28px;flex:1}
+nav a{color:var(--mut);text-decoration:none;font-size:14px;padding:22px 0;white-space:nowrap;transition:color .2s;position:relative}
+nav a:hover{color:var(--fg)}
+nav a.on{color:var(--fg)}
+.nav-slide{position:absolute;bottom:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--red),#ff3b30);border-radius:3px 3px 0 0;transition:transform .28s cubic-bezier(.4,0,.2,1),width .28s cubic-bezier(.4,0,.2,1),opacity .2s;pointer-events:none;opacity:0}
+.cta{background:var(--red);color:#fff;border:0;padding:11px 22px;font-size:13px;letter-spacing:.04em;cursor:pointer;border-radius:2px;white-space:nowrap}
+.cta:disabled{opacity:.5;cursor:not-allowed}
+.cta-green{background:var(--green);color:#fff;border:1px solid var(--green);padding:10px 16px;font-size:12px;letter-spacing:.04em;cursor:pointer;border-radius:2px;white-space:nowrap;font-weight:600}
+.cta-green:hover{filter:brightness(1.08)}
+.fy{background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:9px 12px;font-size:12px;border-radius:2px;min-width:118px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.hero{background:linear-gradient(90deg,rgba(1,2,5,.82) 0%,rgba(1,2,5,.52) 55%,rgba(1,2,5,.28) 100%),url("https://i.ibb.co/LdJP1rgK/Cayenne-E4-Headbanner-1600x615.jpg") center/cover no-repeat;background-color:var(--hero);color:var(--herofg);padding:84px 32px 68px}
+.hero small{letter-spacing:.2em;text-transform:uppercase;font-size:12px;color:#e5e5e7;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.hero h1{font-size:clamp(30px,5vw,56px);line-height:1.08;margin:12px 0 0;font-weight:600;max-width:820px;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.hero h1 em{font-style:normal;color:var(--red)}
+.wrap{max-width:1480px;margin:0 auto;padding:36px clamp(16px,2.2vw,32px) 80px}
+/* 6 thẻ KPI nằm gọn trên 1 hàng */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line);margin:0 0 24px}
+.kpi{padding:18px 16px;border-right:1px solid var(--line);min-width:0}.kpi:last-child{border-right:0}
+.kpi b{display:block;font-size:clamp(20px,2.1vw,26px);font-weight:600;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi span,.lbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.kpi b.val-green{color:var(--green)}
+.kpi b.val-red{color:var(--red)}
+h2{font-size:26px;font-weight:600;margin:48px 0 20px}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px}
+.sec-head h2{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px}
+.card{border:1px solid var(--line);padding:24px}
+.bar{display:grid;grid-template-columns:96px 1fr 90px;gap:12px;align-items:center;font-size:13px;margin:6px -8px;padding:5px 8px;border-radius:2px;cursor:pointer;transition:background .15s}
+.bar:hover{background:var(--soft)}
+.bar.act{background:rgba(213,0,28,.1);font-weight:600}
+.bar i{display:block;height:8px;background:var(--fg);border-radius:1px}.bar i.r{background:var(--red)}.bar span:last-child{text-align:right;color:var(--mut)}
+.yoy-leg{display:flex;align-items:center;gap:14px;font-size:11px;color:var(--mut);margin:10px 0 6px}
+.yoy-leg span{display:inline-flex;align-items:center;gap:5px}
+.yoy-leg b{display:inline-block;width:10px;height:6px;border-radius:1px}
+.bar.yoy{grid-template-columns:52px 1fr 122px;gap:10px;padding:6px 8px}
+.yoy-bars{display:flex;flex-direction:column;gap:3px}
+.yoy-bars i{height:6px}
+.yoy-bars i.y25{height:5px;background:#9a9ca0;opacity:.75}
+.yoy-vals{text-align:right;line-height:1.25;white-space:nowrap}
+.yoy-vals b{display:block;font-size:12.5px;color:var(--fg);font-weight:600}
+.yoy-vals small{display:block;font-size:10.5px;color:var(--mut)}
+.yoy-vals em{font-style:normal;font-weight:600;margin-left:3px}
+.yoy-vals em.up{color:var(--green)}
+.yoy-vals em.dn{color:var(--red)}
+.yoy-vals em.nw{color:var(--blue)}
+/* Khung liệt kê chi tiết khi click vào biểu đồ */
+.ov-detail{margin-top:24px;border:1px solid var(--line);padding:20px 24px}
+.ov-dhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ov-dhead h3{margin:0;font-size:17px;font-weight:600}
+.tools{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+input,select,textarea{background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:11px 14px;font-size:14px;border-radius:2px;min-width:160px;font-family:inherit}
+input{flex:1;min-width:220px}
+.tw{overflow-x:auto;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:clamp(11.5px,.88vw,13px)}
+th{background:var(--soft);text-align:left;padding:11px clamp(6px,.75vw,12px);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);cursor:pointer;line-height:1.3}
+td{padding:10px clamp(6px,.75vw,12px);border-top:1px solid var(--line);vertical-align:middle;overflow-wrap:break-word;word-break:break-word}tr.row{cursor:pointer}tr.row:hover td{background:var(--soft)}
+.kh-phone{font-size:11.5px;color:var(--mut);margin-top:2px;white-space:nowrap}
+@media(min-width:961px){
+  #contracts .tw,.ov-detail .tw{overflow-x:hidden}
+  #contracts table{table-layout:fixed;width:100%;min-width:0}
+  .ov-detail table{table-layout:auto;width:100%;min-width:0}
+  #contracts th:nth-child(1){width:5.5%}
+  #contracts th:nth-child(2){width:7%}
+  #contracts th:nth-child(3){width:13%}
+  #contracts th:nth-child(4){width:8%}
+  #contracts th:nth-child(5){width:9%}
+  #contracts th:nth-child(6){width:8%}
+  #contracts th:nth-child(7){width:7.5%}
+  #contracts th:nth-child(8){width:9%}
+  #contracts th:nth-child(9){width:8%}
+  #contracts th:nth-child(10){width:15.5%}
+  #contracts th:nth-child(11){width:9.5%}
+  #contracts td.n{font-variant-numeric:tabular-nums}
+  #contracts .ebtn,#contracts .zbtn,#contracts .pay-btn,#contracts .tag{padding:2px 6px;font-size:clamp(10px,.76vw,11px)}
+  #contracts .bk-pill{font-size:10.5px;padding:1px 5px}
+}
+@media(max-width:960px){
+  table{min-width:1020px}
+  th{white-space:nowrap}
+}
+.n{text-align:right;white-space:nowrap}
+.tag{display:inline-block;padding:2px 10px;border:1px solid;font-size:11px;letter-spacing:.04em;white-space:nowrap}
+.c{color:var(--green)}.h{color:var(--mut)}.t{color:var(--blue)}.r{color:var(--red)}.b{color:#b26a00}.w{color:var(--red)}
+.days-it{font-style:italic;font-weight:400}
+.fee-stop{color:var(--mut);text-decoration:line-through}
+.pay-btn{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border:1px solid;font-size:11px;letter-spacing:.03em;white-space:nowrap;background:none;cursor:pointer;border-radius:2px;font-family:inherit;line-height:1.45;transition:background .15s,color .15s}
+.pay-btn.paid{color:var(--green);border-color:var(--green)}
+.pay-btn.paid:hover{background:var(--green);color:#fff}
+.pay-btn.unpaid{color:var(--red);border-color:var(--red);font-weight:600}
+.pay-btn.unpaid:hover{background:var(--red);color:#fff}
+.pay-btn.stop{color:var(--mut);border-color:var(--line);cursor:default}
+.pay-btn.stop:hover{background:none;color:var(--mut)}
+.bk-pill{display:inline-block;margin-top:3px;padding:1px 7px;font-size:11px;border:1px solid #b26a00;color:#b26a00;border-radius:2px;line-height:1.35}
+.cf-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-top:0;margin:-24px 0 24px;background:var(--soft)}
+.cf-item{padding:12px 16px;border-right:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;cursor:pointer;transition:background .15s}
+.cf-item:last-child{border-right:0}
+.cf-item:hover{background:var(--bg)}
+.cf-item span{color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+.cf-item b{font-size:14px;white-space:nowrap}
+.sales{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+.sales .card{cursor:pointer}.sales .card:hover{border-color:var(--fg)}
+.sales h3{margin:6px 0 16px;font-size:22px;font-weight:600}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
+.stack{display:flex;height:6px;margin:16px 0 6px;background:var(--soft)}.stack i{display:block}
+#dr{position:fixed;inset:0 0 0 auto;width:min(500px,100%);background:var(--bg);border-left:1px solid var(--line);padding:calc(28px + env(safe-area-inset-top,0px)) 28px 28px;overflow:auto;transform:translateX(100%);transition:transform .25s;z-index:9}
+#dr.o{transform:none}#dr h3{font-size:22px;margin:8px 0 4px}#dr .x{float:right;background:none;border:0;font-size:26px;color:var(--fg);cursor:pointer;line-height:1}
+.tg{background:none;border:1px solid var(--line);color:var(--fg);padding:10px 14px;font-size:12px;cursor:pointer;border-radius:2px;white-space:nowrap}
+.tg:hover{border-color:var(--fg)}
+.warn{border:1px solid var(--red);border-left-width:6px;padding:18px 22px;margin:0 0 28px}.warn.ok{border-color:var(--line);border-left-color:var(--green)}.sx{color:var(--red)}tr.soon td{background:rgba(213,0,28,.08)}
+.v{display:none}.v.on{display:block}
+footer{border-top:1px solid var(--line);padding:24px 32px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px}
+/* Nút gửi Zalo, Xem HĐ, Tái tục, Sửa & Xóa */
+.st-wrap{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.zgrp{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.zbtn{background:none;border:1px solid var(--blue);color:var(--blue);padding:2px 8px;font-size:11px;letter-spacing:.03em;cursor:pointer;border-radius:2px;white-space:nowrap;font-family:inherit;line-height:1.45;transition:background .15s,color .15s;text-decoration:none;display:inline-block}
+.zbtn:hover{background:var(--blue);color:#fff}
+.zbtn.kh{border-color:#e65100;color:#e65100}
+.zbtn.kh:hover{background:#e65100;color:#fff}
+:root[data-theme=dark] .zbtn.kh{border-color:#ff8a3d;color:#ff8a3d}
+:root[data-theme=dark] .zbtn.kh:hover{background:#e65100;color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .zbtn.kh{border-color:#ff8a3d;color:#ff8a3d}:root:not([data-theme=light]) .zbtn.kh:hover{background:#e65100;color:#fff}}
+.ebtn{background:none;border:1px solid var(--line);color:var(--fg);padding:3px 10px;font-size:11px;letter-spacing:.03em;cursor:pointer;border-radius:2px;white-space:nowrap;font-family:inherit;line-height:1.45;transition:border-color .15s,background .15s,color .15s;text-decoration:none;display:inline-block}
+.ebtn:hover{border-color:var(--fg);background:var(--fg);color:var(--bg)}
+.rbtn{border-color:var(--green);color:var(--green)}
+.rbtn:hover{border-color:var(--green);background:var(--green);color:#fff}
+.vbtn{border-color:var(--blue);color:var(--blue)}
+.vbtn:hover{border-color:var(--blue);background:var(--blue);color:#fff}
+.dbtn{border-color:var(--red);color:var(--red)}
+.dbtn:hover{border-color:var(--red);background:var(--red);color:#fff}
+.warn-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.sale-note{color:var(--mut);font-size:12px;white-space:nowrap}
+/* Vùng tải hợp đồng lên Google Drive trong form */
+.up-box{border:1px dashed var(--line);padding:12px;border-radius:2px;background:var(--soft);display:flex;flex-direction:column;gap:8px}
+.up-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.up-file-name{font-size:12px;color:var(--mut);word-break:break-word;flex:1;min-width:140px}
+.up-link{font-size:12px;color:var(--blue);text-decoration:none;font-weight:500}
+.up-link:hover{text-decoration:underline}
+/* Danh sách Quản lý Sale trong ngăn kéo */
+.sm-list{margin-top:14px;border-top:1px solid var(--line)}
+.sm-item{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sm-info{min-width:0;flex:1}
+.sm-name{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sm-meta{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.45;word-break:break-word}
+.sm-act{display:flex;gap:6px;flex-shrink:0}
+/* Toast thông báo */
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--fg);color:var(--bg);padding:11px 18px;font-size:13px;border-radius:2px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20;max-width:min(92vw,560px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast a{color:inherit;text-decoration:underline;margin-left:8px;font-weight:600}
+/* Form trong ngăn kéo trượt */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.fg .full{grid-column:1/-1}
+.fg label{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.fg input,.fg select,.fg textarea{width:100%;min-width:0;padding:9px 11px;font-size:13px}
+.fg textarea{resize:vertical;min-height:60px}
+.factions{display:flex;gap:10px;margin-top:18px}
+.factions .cta{flex:1}
+.msg{margin-top:12px;padding:10px 12px;border:1px solid var(--line);font-size:12px}
+.msg.err{border-color:var(--red);color:var(--red)}
+.msg.ok{border-color:var(--green);color:var(--green)}
+/* Bộ chọn ngày Việt hoá (dd/mm/yyyy) */
+.dp-wrap{position:relative;display:flex;align-items:center}
+.dp-wrap input{padding-right:34px}
+.dp-btn{position:absolute;right:6px;background:none;border:0;color:var(--mut);cursor:pointer;font-size:15px;padding:4px 6px;line-height:1}
+.dp-btn:hover{color:var(--fg)}
+.dp-pop{position:fixed;z-index:30;width:276px;background:var(--bg);border:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.18);padding:12px;border-radius:2px;display:none}
+.dp-pop.on{display:block}
+.dp-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+.dp-head button{background:none;border:1px solid var(--line);color:var(--fg);width:28px;height:28px;cursor:pointer;border-radius:2px;font-size:13px}
+.dp-head select{padding:4px 6px;font-size:12px;min-width:0;flex:1;height:28px}
+.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px}
+.dp-dow{color:var(--mut);font-size:11px;font-weight:600;padding:4px 0}
+.dp-day{background:none;border:1px solid transparent;color:var(--fg);padding:6px 0;cursor:pointer;border-radius:2px;font-size:12px}
+.dp-day:hover{background:var(--soft);border-color:var(--line)}
+.dp-day.sel{background:var(--red);color:#fff;font-weight:600}
+.dp-day.tod{border-color:var(--fg)}
+.dp-foot{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.dp-foot button{background:none;border:0;color:var(--mut);font-size:12px;cursor:pointer;padding:2px 4px}
+.dp-foot button:hover{color:var(--fg)}
+@media(max-width:960px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi{border-bottom:1px solid var(--line)}.kpi:nth-child(3n){border-right:0}.kpi:nth-last-child(-n+3){border-bottom:0}}
+@media(max-width:640px){header,.hero,.wrap{padding-left:16px;padding-right:16px}header{gap:14px}.bar{grid-template-columns:70px 1fr 70px}.fg{grid-template-columns:1fr}.row2{flex-wrap:wrap}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(3n){border-right:1px solid var(--line)}.kpi:nth-child(2n){border-right:0}.kpi:nth-last-child(-n+3){border-bottom:1px solid var(--line)}.kpi:nth-last-child(-n+2){border-bottom:0}.ov-detail{padding:16px}.cf-strip{grid-template-columns:1fr}.cf-item{border-right:0;border-bottom:1px solid var(--line)}.cf-item:last-child{border-bottom:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">BẢO HIỂM XE</div>
+  <nav id="mainNav">
+    <a href="#overview" data-v="overview">Tổng quan &amp; Thống kê</a>
+    <a href="#sales" data-v="sales">Danh mục Sale</a>
+    <a href="#contracts" data-v="contracts">Dữ liệu Hợp đồng</a>
+    <span class="nav-slide" id="navSlide" aria-hidden="true"></span>
+  </nav>
+  <select id="fy" class="fy" title="Lọc thống kê & hợp đồng theo năm hiệu lực">
+    <option value="">Tất cả năm</option>
+  </select>
+  <button class="tg" id="tg" title="Giao diện: Tự động theo hệ thống / Sáng / Tối"></button>
+  <button class="cta" onclick="openAdd()">+ Thêm hợp đồng</button>
+</header>
+
+<section class="hero">
+  <small id="heroSub">Tất cả các năm · PORSCHE &amp; MORE</small>
+  <h1>Quản lý bảo hiểm xe. <em>Rõ ràng</em> từng hợp đồng.</h1>
+</section>
+
+<main class="wrap">
+  <div id="wn"></div>
+
+  <div class="v" id="overview">
+    <div class="kpis" id="kpis"></div>
+    <div class="cf-strip" id="cfStrip"></div>
+    <div class="grid">
+      <div class="card"><div class="lbl">Tổng phí BH theo dòng xe</div><div id="c1"></div></div>
+      <div class="card"><div class="lbl">Tổng phí BH theo tháng hiệu lực từ 2026</div><div id="c2"></div></div>
+      <div class="card"><div class="lbl">Hợp đồng theo tình trạng</div><div id="c3"></div></div>
+    </div>
+    <div id="ovDetail"></div>
+  </div>
+
+  <div class="v" id="sales">
+    <div class="sec-head">
+      <h2>Danh mục Sale</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="tg" onclick="loadData(true)" title="Cập nhật lại dữ liệu từ Google Sheet">↻ Đồng bộ</button>
+        <button class="tg" onclick="openManageSales()" title="Sửa thông tin hoặc xóa nhân viên Sale">⚙ Quản lý Sale</button>
+        <button class="cta-green" onclick="openAddSale()" title="Thêm nhân viên Sale mới">+ Thêm Sale</button>
+      </div>
+    </div>
+    <div class="sales" id="sl"></div>
+  </div>
+
+  <div class="v" id="contracts">
+    <h2 style="margin-top:0">Dữ liệu Hợp đồng</h2>
+    <div class="tools">
+      <input id="q" placeholder="Tìm mã HĐ, biển số (vd: 51L59400), khách hàng, SĐT, ngân hàng, hiệu xe…">
+      <select id="fs"></select>
+      <select id="ft"></select>
+      <select id="fp" title="Lọc theo trạng thái thanh toán">
+        <option value="">Tất cả thanh toán</option>
+        <option value="paid">Đã thu phí</option>
+        <option value="unpaid">Chưa thu phí</option>
+        <option value="stop">Dừng</option>
+      </select>
+      <select id="fb" title="Lọc xe vay ngân hàng / thụ hưởng NH">
+        <option value="">Tất cả xe (NH)</option>
+        <option value="bank">Xe có ngân hàng</option>
+        <option value="nobank">Không vay ngân hàng</option>
+      </select>
+      <button class="tg" id="btnReload" onclick="loadData(true)" title="Tải lại dữ liệu từ Google Sheet">↻ Đồng bộ</button>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr id="th"></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <p class="lbl" id="cnt"></p>
+  </div>
+</main>
+
+<aside id="dr"></aside>
+<div id="dpPop" class="dp-pop" role="dialog" aria-label="Chọn ngày"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer>
+  <div><b>Bản quyền thuộc về LinhDT - BĐTT Phú Thọ - TP.HCM</b></div>
+  <div>
+    <a href="https://docs.google.com/spreadsheets/d/1nWiMnpN0AVIrdSmn3PHZMzb0Hb_bsLvxsFOuUn3gmS4/edit?gid=2#gid=2" target="_blank" rel="noopener" style="color:inherit">Mở Google Sheet gốc ↗</a>
+  </div>
+</footer>
+
+<script>
+// ================= CẤU HÌNH GOOGLE SHEET, DRIVE & APPS SCRIPT =================
+const SHEET_ID = "1nWiMnpN0AVIrdSmn3PHZMzb0Hb_bsLvxsFOuUn3gmS4";
+const SHEET_GID = "2";
+const DRIVE_FOLDER_ID = "1fC4XZG1l3haeaFJec7_B3_h_lt1qtHI8";
+// Dán URL Web App (/exec) mới triển khai từ Google Sheet mới vào đây:
+const DEFAULT_APPS_SCRIPT_URL = "";
+
+const LS_API_KEY = "bhx_apps_script_url_v2";
+const LS_PENDING_KEY = "bhx_pending_rows_v2";
+const LS_PENDING_SALES_KEY = "bhx_pending_sales_v2";
+const LS_RECENT_ROWS_KEY = "bhx_recent_rows_v2";
+const LS_RECENT_SALES_KEY = "bhx_recent_sales_v2";
+const LS_DELETED_SALES_KEY = "bhx_deleted_sales_v2";
+const LS_DELETED_ROWS_KEY = "bhx_deleted_rows_v2";
+const LS_PHONES_KEY = "bhx_zalo_phones_v1";
+
+function lsGet(k, def){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch(e){ return def; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+
+(function initApiFromUrl(){
+  try {
+    const p = new URLSearchParams(location.search);
+    const api = (p.get("api") || "").trim();
+    if (api && /^https:\/\/script\.google\.com\//i.test(api)) {
+      localStorage.setItem(LS_API_KEY, api);
+    }
+  } catch(e){}
+})();
+
+function getApiUrl(){
+  try { return DEFAULT_APPS_SCRIPT_URL || localStorage.getItem(LS_API_KEY) || ""; }
+  catch(e){ return DEFAULT_APPS_SCRIPT_URL; }
+}
+const getPending = () => lsGet(LS_PENDING_KEY, []);
+const setPending = arr => lsSet(LS_PENDING_KEY, arr || []);
+const getPendingSales = () => lsGet(LS_PENDING_SALES_KEY, []);
+const setPendingSales = arr => lsSet(LS_PENDING_SALES_KEY, arr || []);
+const getSavedPhones = () => lsGet(LS_PHONES_KEY, {});
+function savePhone(key, phone){
+  if (!phone) return;
+  const m = getSavedPhones();
+  m[key] = phone;
+  lsSet(LS_PHONES_KEY, m);
+}
+
+function addRecentRow(row22, oldId){
+  const now = Date.now();
+  const list = lsGet(LS_RECENT_ROWS_KEY, []).filter(x => now - x.ts < 600000 && x.row[0] !== row22[0] && (!oldId || x.row[0] !== oldId));
+  list.push({ ts: now, row: row22, oldId: oldId || row22[0] });
+  lsSet(LS_RECENT_ROWS_KEY, list);
+}
+function getRecentRows(){
+  const now = Date.now();
+  return lsGet(LS_RECENT_ROWS_KEY, []).filter(x => now - x.ts < 600000);
+}
+function markDeletedRow(id){
+  const now = Date.now();
+  const key = String(id || "").trim().toUpperCase();
+  const rec = lsGet(LS_RECENT_ROWS_KEY, []).filter(x => String(x.row[0] || "").trim().toUpperCase() !== key && String(x.oldId || "").trim().toUpperCase() !== key);
+  lsSet(LS_RECENT_ROWS_KEY, rec);
+  const pend = getPending().filter(r => String(r[0] || "").trim().toUpperCase() !== key);
+  setPending(pend);
+  const dels = lsGet(LS_DELETED_ROWS_KEY, []).filter(x => now - x.ts < 600000 && x.key !== key);
+  dels.push({ ts: now, key });
+  lsSet(LS_DELETED_ROWS_KEY, dels);
+}
+function getDeletedRowKeys(){
+  const now = Date.now();
+  return new Set(lsGet(LS_DELETED_ROWS_KEY, []).filter(x => now - x.ts < 600000).map(x => x.key));
+}
+function addRecentSale(saleObj, oldKey){
+  const now = Date.now();
+  const key = normSale(saleObj.name);
+  const ok = normSale(oldKey || saleObj.name);
+  const list = lsGet(LS_RECENT_SALES_KEY, []).filter(x => now - x.ts < 600000 && normSale(x.sale.name) !== key && normSale(x.sale.name) !== ok);
+  list.push({ ts: now, sale: saleObj, oldKey: ok });
+  lsSet(LS_RECENT_SALES_KEY, list);
+  const dels = lsGet(LS_DELETED_SALES_KEY, []).filter(x => now - x.ts < 600000 && x.key !== key);
+  lsSet(LS_DELETED_SALES_KEY, dels);
+}
+function getRecentSales(){
+  const now = Date.now();
+  return lsGet(LS_RECENT_SALES_KEY, []).filter(x => now - x.ts < 600000);
+}
+function markDeletedSale(name){
+  const now = Date.now();
+  const key = normSale(name);
+  const rec = lsGet(LS_RECENT_SALES_KEY, []).filter(x => normSale(x.sale.name) !== key && x.oldKey !== key);
+  lsSet(LS_RECENT_SALES_KEY, rec);
+  const ps = getPendingSales().filter(s => normSale(s.name) !== key);
+  setPendingSales(ps);
+  const dels = lsGet(LS_DELETED_SALES_KEY, []).filter(x => now - x.ts < 600000 && x.key !== key);
+  dels.push({ ts: now, key });
+  lsSet(LS_DELETED_SALES_KEY, dels);
+}
+function getDeletedSaleKeys(){
+  const now = Date.now();
+  return new Set(lsGet(LS_DELETED_SALES_KEY, []).filter(x => now - x.ts < 600000).map(x => x.key));
+}
+
+// ================= TIỆN ÍCH ĐỊNH DẠNG & TÌM KIẾM LINH HOẠT =================
+const ST = {c:"Còn hiệu lực", w:"Sắp hết hạn", h:"Đã hết hạn", t:"Đã tái tục", r:"Rớt", b:"Bán xe"};
+const NOW = new Date(); NOW.setHours(0,0,0,0);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const normSale = s => String(s || "").trim().toUpperCase().replace(/\s+/g, " ");
+const isHttpUrl = s => /^https?:\/\//i.test(String(s || "").trim());
+
+function stripAccents(s){
+  return String(s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
+}
+function normCompact(s){
+  return stripAccents(s).replace(/[^a-z0-9]/g, "");
+}
+function matchRecord(d, qRaw){
+  if (!qRaw) return true;
+  const fields = [d.id, d.sale, d.bs, d.sk, d.sm, d.kh, d.khPhone, d.xe, d.dc, d.gc].join(" ");
+  const hayPlain = stripAccents(fields);
+  const hayCompact = normCompact(fields);
+
+  const qCompact = normCompact(qRaw);
+  if (qCompact && hayCompact.includes(qCompact)) return true;
+
+  const tokens = stripAccents(qRaw).split(/[^a-z0-9]+/).filter(Boolean);
+  if (tokens.length && tokens.every(tok => hayPlain.includes(tok) || hayCompact.includes(tok))) return true;
+
+  if (qCompact.length >= 4) {
+    const targets = [d.bs, d.id, d.xe, d.kh, d.sk].map(normCompact);
+    for (const t of targets) {
+      let i = 0;
+      for (let j = 0; j < t.length && i < qCompact.length; j++) {
+        if (t[j] === qCompact[i]) i++;
+      }
+      if (i === qCompact.length) return true;
+    }
+  }
+  return false;
+}
+
+const vnd = v => Math.round(Number(v)||0).toLocaleString("vi-VN");
+const ty  = v => ((Number(v)||0)/1e9).toLocaleString("vi-VN",{maximumFractionDigits:2}) + " tỷ";
+const tr  = v => ((Number(v)||0)/1e6).toLocaleString("vi-VN",{maximumFractionDigits:1}) + " tr";
+const fmtVN = d => (d instanceof Date && !isNaN(d))
+  ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()
+  : "—";
+const dt = fmtVN;
+const sum = (a,k) => a.reduce((x,y) => x + (Number(y[k])||0), 0);
+
+let toastTimer = null;
+function showToast(html, ms){
+  const el = $("toast");
+  if (!el) return;
+  el.innerHTML = html;
+  el.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("on"), ms || 4500);
+}
+
+function normPhone(raw){
+  if (!raw) return "";
+  let s = String(raw).replace(/[^\d]/g, "");
+  if (s.startsWith("84") && s.length === 11) s = "0" + s.slice(2);
+  if (s.length === 9 && /^[35789]/.test(s)) s = "0" + s;
+  return (s.length >= 9 && s.length <= 11) ? s : "";
+}
+
+function extractPhoneFromText(txt){
+  if (!txt) return "";
+  const m = String(txt).match(/(?:\+?84|0)[\d.\-\s]{8,12}\d/);
+  return m ? normPhone(m[0]) : "";
+}
+
+function parseNum(v){
+  if (typeof v === "number") return isFinite(v) ? v : 0;
+  if (v == null) return 0;
+  let s = String(v).trim();
+  if (!s) return 0;
+  if (s.endsWith("%")) {
+    const n = parseFloat(s.slice(0,-1).replace(",", "."));
+    return isNaN(n) ? 0 : n / 100;
+  }
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
+    s = s.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) {
+    s = s.replace(/,/g, "");
+  } else {
+    s = s.replace(/[^\d.,-]/g, "").replace(",", ".");
+  }
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+function parseDate(v, f){
+  const raw = (v != null && v !== "") ? v : f;
+  if (!raw) return null;
+  if (raw instanceof Date) return isNaN(raw) ? null : raw;
+  const s = String(raw).trim();
+  let m = s.match(/^Date\((\d+),(\d+),(\d+)/);
+  if (m) return new Date(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m) return new Date(+m[3], +m[2]-1, +m[1]);
+  m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+function mapStatus(orig, effStr, endDate){
+  const a = String(orig || "").trim().toUpperCase();
+  const b = String(effStr || "").trim().toUpperCase();
+  const check = (x) => {
+    if (x === "R" || x.includes("RỚT") || x.includes("ROT") || x.includes("HỦY") || x.includes("HUY")) return "r";
+    if (x.includes("BÁN XE") || x.includes("BAN XE") || x === "B") return "b";
+    if (x === "T" || x.includes("ĐÃ TÁI TỤC") || x.includes("DA TAI TUC")) return "t";
+    return null;
+  };
+  const special = check(a) || check(b);
+  if (special) return special;
+  if (endDate instanceof Date && !isNaN(endDate)) {
+    const n = Math.ceil((endDate - NOW) / 864e5);
+    return n < 0 ? "h" : n <= 30 ? "w" : "c";
+  }
+  if (b.includes("HẾT HẠN")) return "h";
+  return "c";
+}
+
+function line(x){
+  x = String(x||"").toUpperCase();
+  for (const k of ["PANAMERA","CAYENNE","MACAN","TAYCAN","718","911"])
+    if (x.includes(k)) return k[0] + k.slice(1).toLowerCase();
+  return x.includes("PORSCHE") ? "Porsche khác" : "Hãng khác";
+}
+
+function monthKey(d){
+  return (d.s instanceof Date && !isNaN(d.s))
+    ? (d.s.getFullYear()+"-"+String(d.s.getMonth()+1).padStart(2,"0"))
+    : "Không rõ";
+}
+function monthLabel(k){
+  return k.includes("-") ? (k.slice(5)+"/"+k.slice(2,4)) : k;
+}
+
+const tag = s => `<span class="tag ${s}">${ST[s] || s}</span>`;
+const PAY_LBL = { paid: "Đã thu phí", unpaid: "Chưa thu phí", stop: "Dừng" };
+const isRev = d => d && d.st !== "r";
+function parsePayStatus(raw, stCode){
+  if (stCode === "r") return "stop";
+  const s = stripAccents(raw || "").trim();
+  if (s.includes("dung")) return "stop";
+  if (s.includes("chua")) return "unpaid";
+  if (s.includes("da")) return "paid";
+  return "paid";
+}
+function hasBank(d){
+  const raw = stripAccents(d.gc || "");
+  if (!raw) return false;
+  return /(ngan hang|thu huong|vay|\bnh\b|bidv|vietcombank|\bvcb\b|vietinbank|\bctg\b|agribank|techcombank|\btcb\b|mb\s*bank|\bmb\b|\bacb\b|vpbank|tpbank|sacombank|\bvib\b|hdbank|\bshb\b|\bmsb\b|\bocb\b|seabank|eximbank|shinhan|woori|\buob\b|hsbc|standard chartered|public bank|hong leong|lien viet|lpbank|nam a|bac a|abbank|baoviet bank|kienlong|ncb|pgbank|pvcombank|vietcapital|ban viet)/i.test(raw);
+}
+function payBadgeHtml(d){
+  if (d.st === "r" || d.pay === "stop") {
+    return `<span class="pay-btn stop" title="Hợp đồng Rớt — Dừng thanh toán & không tính doanh thu">Dừng</span>`;
+  }
+  const safeId = esc(d.id).replace(/'/g, "\\'");
+  const cls = d.pay === "unpaid" ? "unpaid" : "paid";
+  const lbl = PAY_LBL[d.pay] || "Đã thu phí";
+  return `<button type="button" class="pay-btn ${cls}" onclick="togglePayment(event,'${safeId}')" title="Nhấn để đổi nhanh trạng thái Đã thu phí / Chưa thu phí">${lbl}</button>`;
+}
+
+// ================= BỘ CHỌN NGÀY VIỆT HOÁ (NGÀY/THÁNG/NĂM) =================
+let dpTarget = null, dpViewY = NOW.getFullYear(), dpViewM = NOW.getMonth();
+
+function openDatePicker(inputEl){
+  dpTarget = inputEl;
+  const cur = parseDate(inputEl.value) || new Date();
+  dpViewY = cur.getFullYear();
+  dpViewM = cur.getMonth();
+  renderDatePicker();
+  const pop = $("dpPop");
+  pop.classList.add("on");
+  const r = inputEl.getBoundingClientRect();
+  const pw = 276, ph = 290;
+  let left = Math.min(window.innerWidth - pw - 12, Math.max(12, r.left));
+  let top = r.bottom + 6;
+  if (top + ph > window.innerHeight - 12) top = Math.max(12, r.top - ph - 6);
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
+}
+
+function closeDatePicker(){
+  $("dpPop").classList.remove("on");
+  dpTarget = null;
+}
+
+function renderDatePicker(){
+  const pop = $("dpPop");
+  const sel = dpTarget ? parseDate(dpTarget.value) : null;
+  const first = new Date(dpViewY, dpViewM, 1);
+  const startDow = (first.getDay() + 6) % 7;
+  const daysInMonth = new Date(dpViewY, dpViewM + 1, 0).getDate();
+
+  let yOpts = "";
+  for (let y = dpViewY - 5; y <= dpViewY + 10; y++) {
+    yOpts += `<option value="${y}"${y===dpViewY?" selected":""}>${y}</option>`;
+  }
+  let mOpts = "";
+  for (let m = 0; m < 12; m++) {
+    mOpts += `<option value="${m}"${m===dpViewM?" selected":""}>Tháng ${m+1}</option>`;
+  }
+
+  let cells = ["T2","T3","T4","T5","T6","T7","CN"].map(d => `<div class="dp-dow">${d}</div>`).join("");
+  for (let i = 0; i < startDow; i++) cells += `<div></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isSel = sel && sel.getFullYear()===dpViewY && sel.getMonth()===dpViewM && sel.getDate()===d;
+    const isTod = NOW.getFullYear()===dpViewY && NOW.getMonth()===dpViewM && NOW.getDate()===d;
+    cells += `<button type="button" class="dp-day${isSel?" sel":""}${isTod?" tod":""}" onclick="pickDate(${dpViewY},${dpViewM},${d})">${d}</button>`;
+  }
+
+  pop.innerHTML = `<div class="dp-head">
+      <button type="button" onclick="shiftMonth(-1)" title="Tháng trước">‹</button>
+      <select onchange="setDpMonth(this.value)">${mOpts}</select>
+      <select onchange="setDpYear(this.value)">${yOpts}</select>
+      <button type="button" onclick="shiftMonth(1)" title="Tháng sau">›</button>
+    </div>
+    <div class="dp-grid">${cells}</div>
+    <div class="dp-foot">
+      <button type="button" onclick="pickToday()">Hôm nay</button>
+      <button type="button" onclick="closeDatePicker()">Đóng</button>
+    </div>`;
+}
+
+function shiftMonth(delta){
+  const d = new Date(dpViewY, dpViewM + delta, 1);
+  dpViewY = d.getFullYear(); dpViewM = d.getMonth();
+  renderDatePicker();
+}
+function setDpMonth(m){ dpViewM = Number(m); renderDatePicker(); }
+function setDpYear(y){ dpViewY = Number(y); renderDatePicker(); }
+function pickDate(y, m, d){
+  if (!dpTarget) return;
+  dpTarget.value = fmtVN(new Date(y, m, d));
+  dpTarget.dispatchEvent(new Event("change", { bubbles: true }));
+  closeDatePicker();
+}
+function pickToday(){
+  pickDate(NOW.getFullYear(), NOW.getMonth(), NOW.getDate());
+}
+
+document.addEventListener("click", (e) => {
+  const pop = $("dpPop");
+  if (!pop.classList.contains("on")) return;
+  if (!pop.contains(e.target) && !e.target.closest(".dp-wrap")) closeDatePicker();
+});
+
+// ================= GỬI ZALO MỞ THẲNG APP ZALO (PC & ĐIỆN THOẠI) =================
+let SALES_CATALOG = [];
+let SALE_PHONES = {};
+
+function buildZaloMessage(d){
+  const bsTxt = (d.bs && d.bs !== "—") ? d.bs : "(chưa cập nhật)";
+  return `Xin chào, Xe ${d.xe} biển số ${bsTxt} của anh/chị ${d.kh} sắp hết hạn hiệu lực bảo hiểm.`;
+}
+
+function copyText(text){
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text){
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.cssText = "position:fixed;left:-9999px;top:0";
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand("copy"); } catch(e){}
+  document.body.removeChild(ta);
+}
+
+function openZaloApp(phone){
+  const ua = navigator.userAgent || "";
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+
+  if (isMobile) {
+    const targetUrl = phone ? `https://zalo.me/${phone}` : "https://zalo.me/";
+    const a = document.createElement("a");
+    a.href = targetUrl;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 300);
+    return;
+  }
+
+  const appUrl = phone ? `zalo://conversation?phone=${encodeURIComponent(phone)}` : "zalo://";
+  const a = document.createElement("a");
+  a.href = appUrl;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 300);
+}
+
+async function sendZalo(ev, id, target){
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  const d = D.find(x => x.id === id);
+  if (!d) return;
+
+  const msg = buildZaloMessage(d);
+  await copyText(msg);
+
+  const saved = getSavedPhones();
+  let phone = "";
+  let label = "";
+  let storeKey = "";
+
+  if (target === "sale") {
+    const k = normSale(d.sale);
+    storeKey = "sale:" + k;
+    label = "Sale " + d.sale;
+    phone = SALE_PHONES[k] || saved[storeKey] || "";
+  } else {
+    storeKey = "kh:" + d.id;
+    label = "KH " + d.kh;
+    phone = d.khPhone || saved[storeKey] || extractPhoneFromText(d.gc) || extractPhoneFromText(d.dc) || "";
+  }
+
+  if (!phone) {
+    const inp = window.prompt(
+      `Nội dung tin nhắn đã được sao chép sẵn:\n"${msg}"\n\nNhập số điện thoại Zalo của ${label} để mở thẳng khung chat trên App Zalo:`,
+      ""
+    );
+    if (inp === null) return;
+    if (inp.trim()) {
+      const p = normPhone(inp);
+      if (p) {
+        phone = p;
+        savePhone(storeKey, p);
+      }
+    }
+  }
+
+  openZaloApp(phone);
+  const webFallback = phone ? `https://zalo.me/${phone}` : "https://chat.zalo.me/";
+  showToast(
+    `Đã sao chép tin nhắn & mở <b>Zalo</b> tới ${esc(label)}${phone ? " ("+esc(phone)+")" : ""}. Nhấn Dán để gửi.` +
+    `<a href="${webFallback}" target="_blank" rel="noopener">Mở lại</a>`,
+    5000
+  );
+}
+
+function zaloButtonsHtml(id){
+  const safeId = esc(id).replace(/'/g, "\\'");
+  return `<span class="zgrp">
+    <button type="button" class="zbtn" onclick="sendZalo(event,'${safeId}','sale')" title="Mở App Zalo nhắc Sale phụ trách">Zalo Sale</button>
+    <button type="button" class="zbtn kh" onclick="sendZalo(event,'${safeId}','kh')" title="Mở App Zalo nhắc Khách hàng">Zalo KH</button>
+  </span>`;
+}
+
+// ================= DỮ LIỆU & LỌC THEO NĂM =================
+let D = [];
+let isLoading = false;
+let ovPick = null;
+
+function getRecordYear(d){
+  if (d.s instanceof Date && !isNaN(d.s)) return String(d.s.getFullYear());
+  if (d.e instanceof Date && !isNaN(d.e)) return String(d.e.getFullYear());
+  return "";
+}
+
+function getFilteredData(){
+  const y = $("fy") ? $("fy").value : "";
+  return y ? D.filter(d => getRecordYear(d) === y) : D;
+}
+
+function rowToRecord(cells, idx){
+  const val = i => (cells[i] && cells[i].v != null) ? cells[i].v : "";
+  const fmt = i => (cells[i] && cells[i].f != null) ? cells[i].f : val(i);
+  const str = i => String(fmt(i) ?? "").trim();
+
+  const id = str(0);
+  const sale = normSale(str(1));
+  const stOrig = str(2);
+  const xe = str(3);
+  const kh = str(18);
+
+  if ((!id && !xe && !kh) || /^TỔNG|^TOTAL/i.test(id) || /^MÃ HĐ$/i.test(id)) return null;
+
+  const gt  = parseNum(val(9) !== "" ? val(9) : fmt(9));
+  const rate = parseNum(val(10) !== "" ? val(10) : fmt(10));
+  const vcx = parseNum(val(11) !== "" ? val(11) : fmt(11));
+  const td  = parseNum(val(12) !== "" ? val(12) : fmt(12));
+  const tongRaw = parseNum(val(13) !== "" ? val(13) : fmt(13));
+  const tong = tongRaw > 0 ? tongRaw : (vcx + td);
+
+  const s = parseDate(val(15), fmt(15));
+  const e = parseDate(val(16), fmt(16));
+  const stEff = str(17);
+  const st = mapStatus(stOrig, stEff, e);
+  const days = (e instanceof Date && !isNaN(e)) ? Math.ceil((e - NOW) / 864e5) : 9999;
+  const link = str(21);
+  const pay = parsePayStatus(str(22), st);
+  const dcVal = str(19);
+  const gcVal = str(20);
+  const khPhoneRaw = str(23);
+  const khPhone = normPhone(khPhoneRaw) || khPhoneRaw || extractPhoneFromText(kh) || extractPhoneFromText(gcVal) || extractPhoneFromText(dcVal) || "";
+
+  return {
+    id: id || ("HD" + String(idx + 1).padStart(3, "0")),
+    sale: sale || "CHƯA PHÂN BỔ",
+    stOrig: stOrig || "Hiệu lực",
+    xe: xe || "—",
+    bs: str(4) || "—",
+    sk: str(5) || "—",
+    sm: str(6) || "—",
+    nam: str(7) || "—",
+    cho: str(8) || "—",
+    gt, rate, vcx, td, tong,
+    dk: str(14) || "—",
+    s, e,
+    stEff: stEff || ST[st],
+    st,
+    kh: kh || "—",
+    khPhone,
+    dc: dcVal || "—",
+    gc: gcVal || "—",
+    link: isHttpUrl(link) ? link : "",
+    pay,
+    days
+  };
+}
+
+function arrayToRecord(arr, idx){
+  return rowToRecord(arr.map(v => ({v, f: v})), idx);
+}
+
+function rowToSale(cells){
+  const str = i => String((cells[i] && (cells[i].f != null ? cells[i].f : cells[i].v)) ?? "").trim();
+  const code = str(0);
+  const name = normSale(str(1));
+  if (!name || /^TÊN SALE$/i.test(name) || /^TỔNG|^TOTAL/i.test(name)) return null;
+  return {
+    code,
+    name,
+    fullName: str(2) || name,
+    phone: normPhone(str(3)),
+    unit: str(4),
+    rate: parseNum(str(5)) || 0.01,
+    status: str(6) || "Đang làm việc"
+  };
+}
+
+function gvizJSONP(queryParams){
+  return new Promise((resolve, reject) => {
+    const cbName = "__gvizCb_" + Date.now() + "_" + Math.floor(Math.random()*1e5);
+    const script = document.createElement("script");
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true; cleanup();
+      reject(new Error("Quá thời gian chờ phản hồi từ dữ liệu."));
+    }, 12000);
+    function cleanup(){
+      clearTimeout(timer);
+      try { delete window[cbName]; } catch(e){ window[cbName] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+    window[cbName] = (res) => {
+      if (done) return;
+      done = true; cleanup();
+      if (!res || res.status === "error" || !res.table) {
+        reject(new Error((res && res.errors && res.errors[0] && res.errors[0].detailed_message) || "Không đọc được bảng dữ liệu."));
+        return;
+      }
+      resolve(res.table.rows || []);
+    };
+    script.onerror = () => {
+      if (done) return;
+      done = true; cleanup();
+      reject(new Error("Không thể kết nối nguồn dữ liệu (kiểm tra quyền chia sẻ xem bảng tính)."));
+    };
+    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?${queryParams}&headers=1&tqx=out:json;responseHandler:${cbName}&_=${Date.now()}`;
+    document.head.appendChild(script);
+  });
+}
+
+async function fetchContractsGviz(){
+  const rawRows = await gvizJSONP(`gid=${SHEET_GID}`);
+  return rawRows.map((r, i) => rowToRecord(r.c || [], i)).filter(Boolean);
+}
+
+async function fetchSalesGviz(){
+  try {
+    const rawRows = await gvizJSONP(`sheet=${encodeURIComponent("Danh mục Sale")}`);
+    return rawRows.map(r => rowToSale(r.c || [])).filter(Boolean);
+  } catch(e) {
+    return [];
+  }
+}
+
+async function fetchFromAppsScript(url){
+  const res = await fetch(url + (url.includes("?") ? "&" : "?") + "gid=" + SHEET_GID + "&_=" + Date.now(), { cache: "no-store" });
+  if (!res.ok) throw new Error("Lỗi kết nối máy chủ (" + res.status + ")");
+  const json = await res.json();
+  if (!json.ok || !Array.isArray(json.rows)) throw new Error(json.error || "Dữ liệu trả về không hợp lệ");
+  const contracts = json.rows.map((r, i) => arrayToRecord(r, i)).filter(Boolean);
+  const salesList = Array.isArray(json.sales)
+    ? json.sales.map(r => rowToSale(r.map(v => ({v, f: v})))).filter(Boolean)
+    : null;
+  return { contracts, salesList };
+}
+
+function mergeCatalog(remoteSales, contracts){
+  const deleted = getDeletedSaleKeys();
+  const map = new Map();
+  const put = (s, overwrite) => {
+    const k = normSale(s.name);
+    if (!k || deleted.has(k)) return;
+    const prev = map.get(k) || {};
+    map.set(k, overwrite ? {
+      code: s.code || prev.code || "",
+      name: k,
+      fullName: s.fullName || k,
+      phone: s.phone != null ? s.phone : (prev.phone || ""),
+      unit: s.unit != null ? s.unit : (prev.unit || ""),
+      rate: s.rate || prev.rate || 0.01,
+      status: s.status || prev.status || "Đang làm việc"
+    } : {
+      code: s.code || prev.code || "",
+      name: k,
+      fullName: s.fullName || prev.fullName || k,
+      phone: s.phone || prev.phone || "",
+      unit: s.unit || prev.unit || "",
+      rate: s.rate || prev.rate || 0.01,
+      status: s.status || prev.status || "Đang làm việc"
+    });
+  };
+  (remoteSales || []).forEach(s => put(s, false));
+  getRecentSales().forEach(item => {
+    if (item.oldKey && item.oldKey !== normSale(item.sale.name)) map.delete(item.oldKey);
+    put(item.sale, true);
+  });
+  getPendingSales().forEach(s => put(s, true));
+  (contracts || []).forEach(d => {
+    const k = normSale(d.sale);
+    if (k && k !== "CHƯA PHÂN BỔ" && !map.has(k) && !deleted.has(k)) {
+      put({ name: k, fullName: k }, false);
+    }
+  });
+  SALES_CATALOG = Array.from(map.values());
+  SALE_PHONES = {};
+  SALES_CATALOG.forEach(s => { if (s.phone) SALE_PHONES[normSale(s.name)] = s.phone; });
+}
+
+function updateHeroSub(){
+  const y = $("fy").value;
+  $("heroSub").textContent = (y ? ("Năm " + y) : "Tất cả các năm") + " · PORSCHE & MORE";
+}
+
+function normalizeLifecycle(records){
+  if (!Array.isArray(records)) return;
+  records.forEach(d => {
+    d.st = mapStatus(d.stOrig, d.stEff, d.e);
+    if (d.st === "r") {
+      d.pay = "stop";
+    } else if (d.pay === "stop") {
+      d.pay = "paid";
+    }
+    d._autoRenewed = false;
+  });
+
+  // Tự động phát hiện xe đã hết hạn năm cũ nhưng đã tái tục năm tiếp theo -> Đã tái tục
+  for (let i = 0; i < records.length; i++) {
+    const d = records[i];
+    if (d.st !== "h" && d.st !== "w") continue;
+    const skA = normCompact(d.sk);
+    const bsA = normCompact(d.bs);
+    const hasSk = skA.length >= 6;
+    const hasBs = bsA.length >= 5;
+    if (!hasSk && !hasBs) continue;
+
+    const endA = (d.e instanceof Date && !isNaN(d.e)) ? d.e.getTime() : 0;
+    const startA = (d.s instanceof Date && !isNaN(d.s)) ? d.s.getTime() : 0;
+    const yearA = (d.s instanceof Date && !isNaN(d.s)) ? d.s.getFullYear() : 0;
+
+    const hasNextRenewal = records.some(other => {
+      if (other.id === d.id || other.st === "r" || other.st === "b") return false;
+      const skB = normCompact(other.sk);
+      const bsB = normCompact(other.bs);
+      const sameCar = (hasSk && skB.length >= 6 && skA === skB) || (hasBs && bsB.length >= 5 && bsA === bsB);
+      if (!sameCar) return false;
+      const endB = (other.e instanceof Date && !isNaN(other.e)) ? other.e.getTime() : 0;
+      const startB = (other.s instanceof Date && !isNaN(other.s)) ? other.s.getTime() : 0;
+      const yearB = (other.s instanceof Date && !isNaN(other.s)) ? other.s.getFullYear() : 0;
+      return (yearB > yearA && endB > endA) || (endB > endA + 864e5 * 60 && startB > startA);
+    });
+
+    if (hasNextRenewal) {
+      d.st = "t";
+      d._autoRenewed = true;
+    }
+  }
+}
+
+function renderAll(){
+  normalizeLifecycle(D);
+  refreshFilters();
+  updateHeroSub();
+  overview();
+  warn();
+  sales();
+  table();
+}
+
+async function loadData(showToastFlag, silent){
+  if (isLoading) return;
+  isLoading = true;
+  const btn = $("btnReload");
+  if (btn && !silent) { btn.disabled = true; btn.textContent = "↻ Đang tải…"; }
+
+  let rows = [];
+  let remoteSales = null;
+  let errMsg = "";
+  const apiUrl = getApiUrl();
+
+  try {
+    if (apiUrl) {
+      try {
+        const res = await fetchFromAppsScript(apiUrl);
+        rows = res.contracts;
+        remoteSales = res.salesList;
+      } catch(e1) {
+        rows = await fetchContractsGviz();
+      }
+    } else {
+      rows = await fetchContractsGviz();
+    }
+    if (remoteSales === null) {
+      remoteSales = await fetchSalesGviz();
+    }
+  } catch(e) {
+    errMsg = e.message || String(e);
+  }
+
+  const delKeys = getDeletedRowKeys();
+  const merged = rows.filter(r => !delKeys.has(String(r.id || "").trim().toUpperCase()));
+  getRecentRows().forEach(item => {
+    const rec = arrayToRecord(item.row, merged.length);
+    if (!rec) return;
+    const idx = merged.findIndex(r => r.id === item.oldId || r.id === rec.id);
+    if (idx >= 0) merged[idx] = rec;
+    else merged.push(rec);
+  });
+  getPending().forEach(r => {
+    const rec = arrayToRecord(r, merged.length);
+    if (!rec) return;
+    const idx = merged.findIndex(x => x.id === rec.id);
+    if (idx >= 0) merged[idx] = rec;
+    else merged.push(rec);
+  });
+
+  if (merged.length) {
+    D = merged;
+    mergeCatalog(remoteSales, D);
+    renderAll();
+    const nowStr = new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
+  } else if (!D.length) {
+    mergeCatalog(remoteSales, []);
+    $("wn").innerHTML = `<div class="warn"><b class="sx">Không thể tải dữ liệu</b><div style="margin-top:6px;font-size:13px">${esc(errMsg)}<br>Vui lòng kiểm tra quyền chia sẻ bảng tính.</div></div>`;
+  }
+
+  if (btn && !silent) { btn.disabled = false; btn.textContent = "↻ Đồng bộ"; }
+  if (showToastFlag && !errMsg) {
+    showToast(`Đã đồng bộ mới nhất: ${D.length} hợp đồng · ${SALES_CATALOG.length} sale.`, 2400);
+  }
+  isLoading = false;
+}
+
+// ================= VẼ GIAO DIỆN & CLICK BIỂU ĐỒ LIỆT KÊ DỮ LIỆU =================
+function bars(el, rows, fmt, red){
+  if (!rows.length) { $(el).innerHTML = `<div class="lbl" style="margin-top:12px">Chưa có dữ liệu</div>`; return; }
+  const m = Math.max(...rows.map(r => r[1])) || 1;
+  $(el).innerHTML = rows.map(r => {
+    const key = r[2] != null ? r[2] : r[0];
+    const isAct = ovPick && ovPick.chart === el && ovPick.key === key;
+    const safeKey = esc(key).replace(/'/g, "\\'");
+    const safeLbl = esc(r[0]).replace(/'/g, "\\'");
+    return `<div class="bar${isAct ? " act" : ""}" onclick="pickChart('${el}','${safeKey}','${safeLbl}')" title="Nhấn để xem danh sách hợp đồng tương ứng">
+      <span>${esc(r[0])}</span>
+      <i class="${red?"r":""}" style="width:${r[1]/m*100}%"></i>
+      <span>${fmt(r[1])}</span>
+    </div>`;
+  }).join("");
+}
+
+function group(arr, f, v){
+  const o = {};
+  arr.forEach(d => { const k = f(d); o[k] = (o[k]||0) + v(d); });
+  return Object.entries(o);
+}
+
+function bars2026YoY(el, allRecords){
+  const byMonth = {};
+  (allRecords || []).filter(isRev).forEach(d => {
+    const k = monthKey(d);
+    byMonth[k] = (byMonth[k] || 0) + (Number(d.tong) || 0);
+  });
+  const keys26 = Object.keys(byMonth).filter(k => k.startsWith("2026-")).sort((a,b) => a.localeCompare(b));
+  if (!keys26.length) {
+    $(el).innerHTML = `<div class="lbl" style="margin-top:12px">Chưa có dữ liệu hiệu lực từ năm 2026</div>`;
+    return;
+  }
+  const rows = keys26.map(k26 => {
+    const mm = k26.slice(5);
+    const k25 = "2025-" + mm;
+    const v26 = byMonth[k26] || 0;
+    const v25 = byMonth[k25] || 0;
+    let pctTxt = "—", pctCls = "";
+    if (v25 > 0) {
+      const pct = ((v26 - v25) / v25) * 100;
+      pctTxt = (pct >= 0 ? "+" : "") + pct.toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "%";
+      pctCls = pct >= 0 ? "up" : "dn";
+    } else if (v26 > 0) {
+      pctTxt = "Mới";
+      pctCls = "nw";
+    }
+    return { k26, lbl: monthLabel(k26), v26, v25, pctTxt, pctCls };
+  });
+
+  const maxVal = Math.max(...rows.map(r => Math.max(r.v26, r.v25))) || 1;
+  const leg = `<div class="yoy-leg">
+    <span><b style="background:var(--red)"></b>2026</span>
+    <span><b style="background:#9a9ca0"></b>Cùng kỳ 2025</span>
+  </div>`;
+
+  $(el).innerHTML = leg + rows.map(r => {
+    const isAct = ovPick && ovPick.chart === el && ovPick.key === r.k26;
+    const safeKey = esc(r.k26).replace(/'/g, "\\'");
+    const safeLbl = esc(r.lbl).replace(/'/g, "\\'");
+    const tip = `Tháng ${r.lbl}: ${vnd(r.v26)} VNĐ | Cùng kỳ 2025: ${vnd(r.v25)} VNĐ (${r.pctTxt}) — Nhấn để xem chi tiết`;
+    return `<div class="bar yoy${isAct ? " act" : ""}" onclick="pickChart('${el}','${safeKey}','${safeLbl}')" title="${esc(tip)}">
+      <span>${esc(r.lbl)}</span>
+      <div class="yoy-bars">
+        <i class="r" style="width:${(r.v26 / maxVal * 100).toFixed(1)}%"></i>
+        <i class="y25" style="width:${(r.v25 / maxVal * 100).toFixed(1)}%"></i>
+      </div>
+      <div class="yoy-vals">
+        <b>${tr(r.v26)}</b>
+        <small>25: ${tr(r.v25)}<em class="${r.pctCls}">${r.pctTxt}</em></small>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function pickChart(chart, key, label){
+  if (ovPick && ovPick.chart === chart && ovPick.key === key) {
+    ovPick = null;
+  } else {
+    ovPick = { chart, key, label };
+  }
+  overview();
+  if (ovPick) {
+    const el = $("ovDetail");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+function clearOvPick(){
+  ovPick = null;
+  overview();
+}
+
+function recordToRow23(d){
+  return [
+    d.id,
+    normSale(d.sale),
+    d.stOrig || "Hiệu lực",
+    d.xe === "—" ? "" : d.xe,
+    d.bs === "—" ? "" : d.bs,
+    d.sk === "—" ? "" : d.sk,
+    d.sm === "—" ? "" : d.sm,
+    d.nam === "—" ? "" : (isNaN(Number(d.nam)) ? d.nam : Number(d.nam)),
+    d.cho === "—" ? "" : (isNaN(Number(d.cho)) ? d.cho : Number(d.cho)),
+    Number(d.gt) || 0,
+    Number(d.rate) || 0,
+    Number(d.vcx) || 0,
+    Number(d.td) || 0,
+    Number(d.tong) || 0,
+    d.dk === "—" ? "" : d.dk,
+    d.s ? fmtVN(d.s) : "",
+    d.e ? fmtVN(d.e) : "",
+    d.stEff || ST[d.st] || "Còn hiệu lực",
+    d.kh === "—" ? "" : d.kh,
+    d.dc === "—" ? "" : d.dc,
+    d.gc === "—" ? "" : d.gc,
+    d.link || "",
+    PAY_LBL[d.pay] || "Đã thu phí",
+    d.khPhone || ""
+  ];
+}
+
+async function togglePayment(ev, id){
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  const d = D.find(x => x.id === id);
+  if (!d) return;
+  const prevPay = d.pay;
+  const nextPay = d.pay === "unpaid" ? "paid" : "unpaid";
+  d.pay = nextPay;
+  const row23 = recordToRow23(d);
+
+  addRecentRow(row23, d.id);
+  overview();
+  table();
+  if ($("dr").classList.contains("o") && $("dr").dataset.openId === d.id) {
+    open1(d.id);
+  }
+  showToast(`Đã chuyển <b>${esc(d.id)}</b> sang <b>${PAY_LBL[nextPay]}</b>…`, 2800);
+
+  const apiUrl = getApiUrl();
+  if (!apiUrl) {
+    const pending = getPending().filter(r => r[0] !== d.id);
+    pending.push(row23);
+    setPending(pending);
+    return;
+  }
+
+  try {
+    await postToAppsScript(apiUrl, {
+      action: "updatePayment",
+      gid: Number(SHEET_GID),
+      id: d.id,
+      payStatus: PAY_LBL[nextPay],
+      row: row23
+    });
+    showToast(`Đã đồng bộ <b>${esc(d.id)}</b>: <b>${PAY_LBL[nextPay]}</b> lên Google Sheet.`, 2800);
+  } catch(err) {
+    d.pay = prevPay;
+    overview();
+    table();
+    if ($("dr").classList.contains("o") && $("dr").dataset.openId === d.id) {
+      open1(d.id);
+    }
+    showToast(`Lỗi cập nhật thanh toán: ${esc(err.message)}`, 4500);
+  }
+}
+
+function goFilter(opts){
+  if (opts.pay !== undefined && $("fp")) $("fp").value = opts.pay;
+  if (opts.bank !== undefined && $("fb")) $("fb").value = opts.bank;
+  if (opts.sale !== undefined && $("fs")) $("fs").value = opts.sale;
+  if (opts.st !== undefined && $("ft")) $("ft").value = opts.st;
+  location.hash = "contracts";
+}
+
+function renderOvDetail(F){
+  const host = $("ovDetail");
+  if (!ovPick) { host.innerHTML = ""; return; }
+
+  let list = [];
+  let titlePrefix = "";
+  if (ovPick.chart === "c1") {
+    titlePrefix = "Dòng xe: " + ovPick.label;
+    list = F.filter(d => line(d.xe) === ovPick.key);
+  } else if (ovPick.chart === "c2") {
+    list = D.filter(d => monthKey(d) === ovPick.key);
+    const k25 = "2025-" + ovPick.key.slice(5);
+    const v26 = sum(list.filter(isRev), "tong");
+    const v25 = sum(D.filter(d => isRev(d) && monthKey(d) === k25), "tong");
+    const yoyNote = v25 > 0
+      ? ` · Cùng kỳ ${ovPick.key.slice(5)}/25: ${vnd(v25)} VNĐ (${v26 >= v25 ? "+" : ""}${(((v26 - v25) / v25) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%)`
+      : ` · Cùng kỳ ${ovPick.key.slice(5)}/25: 0 VNĐ`;
+    titlePrefix = "Tháng hiệu lực từ: " + ovPick.label + yoyNote;
+  } else if (ovPick.chart === "c3") {
+    titlePrefix = "Tình trạng: " + ovPick.label;
+    list = F.filter(d => d.st === ovPick.key);
+  }
+
+  const rowsHtml = list.length
+    ? list.map(d => {
+        const safeId = esc(d.id).replace(/'/g,"\\'");
+        const viewBtn = d.link
+          ? `<a class="ebtn vbtn" href="${esc(d.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Xem HĐ</a>`
+          : `<span style="color:var(--mut)">—</span>`;
+        return `<tr class="row${d.st==="w"?" soon":""}" onclick="open1('${safeId}')">
+          <td>${esc(d.id)}</td>
+          <td>${esc(d.sale)}</td>
+          <td>${esc(d.xe)}</td>
+          <td>${esc(d.bs)}</td>
+          <td class="n">${vnd(d.gt)}</td>
+          <td class="n">${vnd(d.tong)}</td>
+          <td>${dt(d.s)}</td>
+          <td>${dt(d.e)}</td>
+          <td>${tag(d.st)}</td>
+          <td>${esc(d.kh)}</td>
+          <td class="n">${viewBtn}</td>
+        </tr>`;
+      }).join("")
+    : `<tr><td colspan="11" style="text-align:center;color:var(--mut);padding:20px">Không có hợp đồng nào phù hợp.</td></tr>`;
+
+  host.innerHTML = `<div class="ov-detail">
+    <div class="ov-dhead">
+      <div>
+        <span class="lbl">Chi tiết theo biểu đồ</span>
+        <h3>${esc(titlePrefix)} · ${list.length} hợp đồng (${vnd(sum(list.filter(isRev),"tong"))} VNĐ)</h3>
+      </div>
+      <button type="button" class="tg" onclick="clearOvPick()">✕ Đóng danh sách</button>
+    </div>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Mã HĐ</th><th>Sale</th><th>Hiệu xe</th><th>Biển số</th>
+            <th class="n">Giá trị xe</th><th class="n">Tổng phí BH</th>
+            <th>Hiệu lực từ</th><th>Hiệu lực đến</th><th>Tình trạng</th><th>Khách hàng</th><th class="n">Hợp đồng</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function overview(){
+  const F = getFilteredData();
+  const revF = F.filter(isRev);
+  const c = F.filter(d => d.st === "c").length;
+  const w = F.filter(d => d.st === "w").length;
+  const paidArr = revF.filter(d => d.pay === "paid");
+  const unpaidArr = revF.filter(d => d.pay === "unpaid");
+  const bankArr = F.filter(d => hasBank(d));
+
+  $("kpis").innerHTML = [
+    ["Tổng hợp đồng", F.length, ""],
+    ["Tổng giá trị xe", ty(sum(revF,"gt")), ""],
+    ["Tổng phí BH", ty(sum(revF,"tong")), ""],
+    ["Phí TNDS", tr(sum(revF,"td")), ""],
+    ["Còn hiệu lực", c, "val-green"],
+    ["Sắp hết hạn ≤30 ngày", w, "val-red"]
+  ].map(k => `<div class="kpi"><span>${k[0]}</span><b class="${k[2]}">${k[1]}</b></div>`).join("");
+
+  if ($("cfStrip")) {
+    $("cfStrip").innerHTML = `
+      <div class="cf-item" onclick="goFilter({pay:'paid',bank:''})" title="Xem danh sách hợp đồng đã thu phí">
+        <span>Đã thu phí (${paidArr.length} HĐ)</span>
+        <b style="color:var(--green)">${ty(sum(paidArr,"tong"))}</b>
+      </div>
+      <div class="cf-item" onclick="goFilter({pay:'unpaid',bank:''})" title="Xem danh sách công nợ chưa thu phí">
+        <span>Công nợ chưa thu (${unpaidArr.length} HĐ)</span>
+        <b style="color:var(--red)">${unpaidArr.length ? tr(sum(unpaidArr,"tong")) : "0 tr"}</b>
+      </div>
+      <div class="cf-item" onclick="goFilter({pay:'',bank:'bank'})" title="Xem danh sách xe vay ngân hàng / thụ hưởng NH">
+        <span>Xe có ngân hàng (${bankArr.length} HĐ)</span>
+        <b style="color:#b26a00">${ty(sum(bankArr.filter(isRev),"tong"))}</b>
+      </div>`;
+  }
+
+  bars("c1", group(revF, d => line(d.xe), d => d.tong).sort((a,b) => b[1]-a[1]).map(r => [r[0], r[1], r[0]]), tr, 1);
+
+  bars2026YoY("c2", D);
+
+  const stRows = group(F, d => d.st, () => 1).sort((a,b) => b[1]-a[1]).map(r => [ST[r[0]] || r[0], r[1], r[0]]);
+  bars("c3", stRows, v => v+" HĐ", 1);
+
+  renderOvDetail(F);
+}
+
+function getSaleList(){
+  const set = new Set();
+  SALES_CATALOG.forEach(s => { if (s.name) set.add(normSale(s.name)); });
+  D.forEach(d => { if (d.sale) set.add(normSale(d.sale)); });
+  return Array.from(set);
+}
+
+function sales(){
+  const F = getFilteredData();
+  const col = {c:"#0a7a3d", w:"#d5001c", h:"#9a9ca0", t:"#0068ff", r:"#d5001c", b:"#b26a00"};
+  const list = getSaleList();
+  $("sl").innerHTML = list.map(n => {
+    const a = F.filter(d => normSale(d.sale) === n);
+    const aRev = a.filter(isRev);
+    const meta = SALES_CATALOG.find(s => normSale(s.name) === n);
+    const sub = [meta && meta.code, meta && meta.phone, meta && meta.status && meta.status !== "Đang làm việc" ? meta.status : ""].filter(Boolean).join(" · ");
+    return `<div class="card" onclick="go('${esc(n).replace(/'/g,"\\'")}')">
+      <span class="lbl">Sale phụ trách${sub ? " · "+esc(sub) : ""}</span><h3>${esc(n)}</h3>
+      <div class="stack">${Object.keys(ST).map(k => `<i style="width:${a.length ? (a.filter(d=>d.st===k).length/a.length*100) : 0}%;background:${col[k]}"></i>`).join("")}</div>
+      <div class="row2"><span>Số hợp đồng</span><b>${a.length}</b></div>
+      <div class="row2"><span>Giá trị xe</span><b>${ty(sum(aRev,"gt"))}</b></div>
+      <div class="row2"><span>Tổng phí BH</span><b>${ty(sum(aRev,"tong"))}</b></div>
+      <div class="row2"><span>Rớt / Bán xe</span><b>${a.filter(d=>d.st==="r").length} / ${a.filter(d=>d.st==="b").length}</b></div>
+    </div>`;
+  }).join("");
+}
+
+const cols = [
+  ["id","Mã HĐ"],
+  ["sale","Sale"],
+  ["xe","Hiệu xe"],
+  ["bs","Biển số"],
+  ["gt","Giá trị xe","n"],
+  ["tong","Tổng phí BH","n"],
+  ["e","Hiệu lực đến"],
+  ["st","Tình trạng"],
+  ["pay","Thanh toán"],
+  ["kh","Khách hàng / Ngân hàng"],
+  ["","Thao tác","n"]
+];
+let sk = "id", sd = 1;
+$("th").innerHTML = cols.map(c => `<th data-k="${c[0]}" class="${c[2]||""}">${c[1]}</th>`).join("");
+$("th").onclick = e => { const k = e.target.dataset.k; if (!k) return; sd = sk===k ? -sd : 1; sk = k; table(); };
+
+function refreshFilters(){
+  const curY = $("fy").value;
+  const curS = $("fs").value;
+  const curT = $("ft").value;
+
+  const years = Array.from(new Set(D.map(getRecordYear).filter(Boolean))).sort((a,b) => b.localeCompare(a));
+  $("fy").innerHTML = '<option value="">Tất cả năm</option>' + years.map(y => `<option value="${esc(y)}">Năm ${esc(y)}</option>`).join("");
+  if (curY && years.includes(curY)) $("fy").value = curY;
+
+  $("fs").innerHTML = '<option value="">Tất cả sale</option>' + getSaleList().map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  $("ft").innerHTML = '<option value="">Tất cả tình trạng</option>' + Object.entries(ST).map(([k,v]) => `<option value="${k}">${v}</option>`).join("");
+  if (curS) $("fs").value = curS;
+  if (curT) $("ft").value = curT;
+}
+["q","fs","ft","fp","fb"].forEach(i => { if ($(i)) $(i).oninput = table; });
+$("fy").onchange = () => { updateHeroSub(); overview(); sales(); table(); };
+
+function table(){
+  const F = getFilteredData();
+  const q = $("q").value.trim(), s = $("fs").value, t = $("ft").value;
+  const p = $("fp") ? $("fp").value : "";
+  const b = $("fb") ? $("fb").value : "";
+  const a = F.filter(d =>
+    (!s || normSale(d.sale) === normSale(s)) &&
+    (!t || d.st === t) &&
+    (!p || d.pay === p) &&
+    (!b || (b === "bank" ? hasBank(d) : !hasBank(d))) &&
+    matchRecord(d, q)
+  ).sort((x,y) => {
+    const vx = x[sk] ?? "", vy = y[sk] ?? "";
+    return (vx > vy ? 1 : vx < vy ? -1 : 0) * sd;
+  });
+  $("tb").innerHTML = a.map(d => {
+    const safeId = esc(d.id).replace(/'/g,"\\'");
+    const isBank = hasBank(d);
+    const viewBtn = d.link
+      ? `<a class="ebtn vbtn" href="${esc(d.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Mở file hợp đồng trên Google Drive">Xem hợp đồng</a>`
+      : "";
+    const phoneSub = d.khPhone
+      ? `<div class="kh-phone">${esc(d.khPhone)}</div>`
+      : "";
+    const bankSub = isBank
+      ? `<div><span class="bk-pill">🏦 ${esc(d.gc)}</span></div>`
+      : "";
+    return `<tr class="row${d.st==="w"?" soon":""}" onclick="open1('${safeId}')">
+      <td>${esc(d.id)}</td>
+      <td>${esc(d.sale)}</td>
+      <td>${esc(d.xe)}</td>
+      <td>${esc(d.bs)}</td>
+      <td class="n">${vnd(d.gt)}</td>
+      <td class="n${d.st==="r" ? " fee-stop" : ""}"${d.st==="r" ? ' title="Hợp đồng Rớt — không tính doanh thu"' : ""}>${vnd(d.tong)}</td>
+      <td>${dt(d.e)}</td>
+      <td><span class="st-wrap">${tag(d.st)}${d.st==="w" ? zaloButtonsHtml(d.id) : ""}</span></td>
+      <td>${payBadgeHtml(d)}</td>
+      <td>${esc(d.kh)}${phoneSub}${bankSub}</td>
+      <td class="n"><span class="zgrp">
+        ${viewBtn}
+        <button type="button" class="ebtn rbtn" onclick="openRenew(event,'${safeId}')" title="Tạo hợp đồng mới tái tục giữ nguyên lịch sử năm cũ">Tái tục</button>
+        <button type="button" class="ebtn" onclick="openEdit(event,'${safeId}')" title="Chỉnh sửa thông tin hợp đồng này">Sửa</button>
+      </span></td>
+    </tr>`;
+  }).join("");
+  const yLbl = $("fy").value ? ` (Năm ${$("fy").value})` : "";
+  const aRev = a.filter(isRev);
+  const paidSum = sum(aRev.filter(d => d.pay === "paid"), "tong");
+  const unpaidSum = sum(aRev.filter(d => d.pay === "unpaid"), "tong");
+  $("cnt").textContent = `${a.length} hợp đồng${yLbl} · Doanh thu ${vnd(sum(aRev,"tong"))} VNĐ · Đã thu ${vnd(paidSum)} VNĐ · Chưa thu ${vnd(unpaidSum)} VNĐ`;
+}
+
+function open1(id){
+  const d = D.find(x => x.id === id);
+  if (!d) return;
+  const safeId = esc(d.id).replace(/'/g,"\\'");
+  const isBank = hasBank(d);
+  const r = (k,v) => `<div class="row2"><span>${k}</span><b style="text-align:right">${esc(v)}</b></div>`;
+  const rateStr = d.rate ? ((d.rate * 100).toLocaleString("vi-VN",{maximumFractionDigits:2}) + "%") : "—";
+  const viewBtn = d.link
+    ? `<a class="ebtn vbtn" href="${esc(d.link)}" target="_blank" rel="noopener">📄 Xem hợp đồng</a>`
+    : "";
+  const fileRow = d.link
+    ? `<div class="row2"><span>File hợp đồng</span><a class="up-link" href="${esc(d.link)}" target="_blank" rel="noopener">Xem hợp đồng</a></div>`
+    : r("File hợp đồng", "Chưa tải lên");
+  const payRow = `<div class="row2"><span>Trạng thái thanh toán</span><span>${payBadgeHtml(d)}</span></div>`;
+  const bankRow = `<div class="row2"><span>Phân loại ngân hàng</span><b style="text-align:right;color:${isBank ? "#b26a00" : "var(--mut)"}">${isBank ? "🏦 Xe có ngân hàng" : "Không vay ngân hàng"}</b></div>`;
+
+  $("dr").dataset.openId = d.id;
+  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
+    <span class="lbl">${esc(d.id)} · ${esc(d.sale)}</span>
+    <h3>${esc(d.xe)}</h3>
+    <div class="st-wrap" style="margin-top:6px">
+      ${tag(d.st)}
+      ${d.st==="w" ? zaloButtonsHtml(d.id) : ""}
+      ${viewBtn}
+      <button type="button" class="ebtn rbtn" onclick="openRenew(event,'${safeId}')">↻ Tái tục</button>
+      <button type="button" class="ebtn" onclick="openEdit(event,'${safeId}')">✎ Sửa</button>
+    </div>
+    <div style="margin-top:20px">
+      ${payRow}
+      ${bankRow}
+      ${r("Chủ xe / Khách hàng", d.kh)}
+      ${r("SĐT Chủ xe / Khách hàng", d.khPhone || "—")}
+      ${r("Biển số", d.bs)}
+      ${r("Số khung", d.sk)}
+      ${r("Số máy", d.sm)}
+      ${r("Năm SX / Số chỗ", d.nam + " · " + d.cho + " chỗ")}
+      ${r("Giá trị xe", vnd(d.gt) + " đ")}
+      ${r("Tỷ lệ VCX", rateStr)}
+      ${r("Phí vật chất xe", vnd(d.vcx) + " đ")}
+      ${r("Phí TNDS", vnd(d.td) + " đ")}
+      ${r("Tổng phí BH", vnd(d.tong) + " đ")}
+      ${r("Điều khoản BS", d.dk)}
+      ${r("Hiệu lực từ", dt(d.s))}
+      ${r("Hiệu lực đến", dt(d.e))}
+      ${r("Trạng thái gốc", d.stOrig)}
+      ${r("Địa chỉ HĐ", d.dc)}
+      ${r("Ghi chú / Ngân hàng", d.gc)}
+      ${fileRow}
+    </div>`;
+  $("dr").classList.add("o");
+}
+
+function warn(){
+  const a = D.filter(d => d.st === "w").sort((x,y) => x.days - y.days);
+  const x = D.filter(d => d.st === "h").length;
+  $("wn").innerHTML = a.length
+    ? `<div class="warn"><b class="sx">⚠ ${a.length} xe sắp hết hạn trong 30 ngày tới</b>${a.map(d => {
+        const safeId = esc(d.id).replace(/'/g,"\\'");
+        return `<div class="row2" style="cursor:pointer" onclick="open1('${safeId}')">
+          <span>${esc(d.id)} · ${esc(d.xe)} · ${esc(d.bs)} · ${esc(d.kh)}</span>
+          <span class="warn-right">
+            <span class="days-it">${d.days===0?"Hết hạn hôm nay":"Còn "+d.days+" ngày"} (${dt(d.e)})</span>
+            <button type="button" class="ebtn rbtn" onclick="openRenew(event,'${safeId}')" title="Tạo hợp đồng mới tái tục cho xe này">Tái tục</button>
+            ${zaloButtonsHtml(d.id)}
+            <span class="sale-note">Sale: ${esc(d.sale)}</span>
+          </span>
+        </div>`;
+      }).join("")}</div>`
+    : `<div class="warn ok"><b>Không có xe nào sắp hết hạn trong 30 ngày tới</b><div class="lbl" style="margin-top:6px">Cập nhật ${dt(NOW)} · ${x} hợp đồng đã quá hạn</div></div>`;
+}
+
+// ================= QUẢN LÝ SALE (THÊM / SỬA / XÓA ĐỒNG BỘ DANH MỤC SALE) =================
+function nextSaleCode(){
+  let maxN = 0;
+  SALES_CATALOG.forEach(s => {
+    const m = String(s.code || "").match(/^S(\d+)$/i);
+    if (m) maxN = Math.max(maxN, parseInt(m[1], 10));
+  });
+  return "S" + String(maxN + 1).padStart(2, "0");
+}
+
+function openManageSales(filterText){
+  const q = String(filterText || "").trim();
+  const qNorm = stripAccents(q);
+  const list = SALES_CATALOG.filter(s => {
+    if (!qNorm) return true;
+    const hay = stripAccents([s.code, s.name, s.fullName, s.phone, s.unit, s.status].join(" "));
+    return hay.includes(qNorm);
+  });
+
+  const rowsHtml = list.length ? list.map(s => {
+    const safeKey = esc(s.name).replace(/'/g, "\\'");
+    const countHd = D.filter(d => normSale(d.sale) === normSale(s.name)).length;
+    const ratePct = s.rate ? ((s.rate * 100).toLocaleString("vi-VN", {maximumFractionDigits: 2}) + "%") : "1%";
+    const stCls = (s.status || "").toLowerCase().includes("nghỉ") ? "h" : "c";
+    return `<div class="sm-item">
+      <div class="sm-info">
+        <div class="sm-name">
+          <span>${esc(s.name)}</span>
+          ${s.code ? `<span class="lbl">${esc(s.code)}</span>` : ""}
+          <span class="tag ${stCls}">${esc(s.status || "Đang làm việc")}</span>
+        </div>
+        <div class="sm-meta">
+          ${s.fullName && normSale(s.fullName) !== normSale(s.name) ? esc(s.fullName) + " · " : ""}
+          ${s.phone ? "SĐT: " + esc(s.phone) + " · " : ""}
+          Tỷ lệ: ${ratePct} · ${countHd} HĐ
+          ${s.unit ? "<br>" + esc(s.unit) : ""}
+        </div>
+      </div>
+      <div class="sm-act">
+        <button type="button" class="ebtn" onclick="openSaleForm('${safeKey}')">Sửa</button>
+        <button type="button" class="ebtn dbtn" onclick="deleteSaleItem('${safeKey}')">Xóa</button>
+      </div>
+    </div>`;
+  }).join("") : `<div class="msg" style="margin-top:14px">Không tìm thấy Sale phù hợp.</div>`;
+
+  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
+    <span class="lbl">Danh mục Sale · ${SALES_CATALOG.length} nhân sự</span>
+    <h3>Quản lý Sale</h3>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <input id="smSearch" placeholder="Tìm tên, mã, SĐT Sale…" value="${esc(q)}" oninput="openManageSales(this.value)" style="min-width:0;padding:8px 11px;font-size:13px">
+      <button type="button" class="cta-green" onclick="openSaleForm(null)" style="padding:8px 12px">+ Thêm</button>
+    </div>
+    <div id="smMsg"></div>
+    <div class="sm-list">${rowsHtml}</div>`;
+
+  $("dr").classList.add("o");
+  if (q && $("smSearch")) {
+    const inp = $("smSearch");
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  }
+}
+
+function openSaleForm(saleKey){
+  const rec = saleKey ? SALES_CATALOG.find(s => normSale(s.name) === normSale(saleKey)) : null;
+  const isEdit = Boolean(rec);
+  const s = rec || {
+    code: nextSaleCode(),
+    name: "",
+    fullName: "",
+    phone: "",
+    unit: "TT Porsche SG",
+    rate: 0.01,
+    status: "Đang làm việc"
+  };
+  const stVal = s.status || "Đang làm việc";
+
+  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
+    <span class="lbl">Danh mục Sale${isEdit && s.code ? " · " + esc(s.code) : ""}</span>
+    <h3>${isEdit ? "Sửa thông tin Sale" : "Thêm Sale mới"}</h3>
+    <form class="fg" onsubmit="submitSale(event)">
+      <input type="hidden" name="mode" value="${isEdit ? "edit" : "add"}">
+      <input type="hidden" name="oldCode" value="${isEdit ? esc(s.code) : ""}">
+      <input type="hidden" name="oldName" value="${isEdit ? esc(s.name) : ""}">
+      <div><label>Mã Sale</label><input name="code" value="${esc(s.code || nextSaleCode())}"></div>
+      <div><label>Tên Sale *</label><input name="name" required value="${esc(s.name)}" placeholder="VD: MINH KHÔI"></div>
+      <div class="full"><label>Họ tên đầy đủ</label><input name="fullName" value="${esc(s.fullName)}" placeholder="Họ và tên đầy đủ"></div>
+      <div><label>Số điện thoại</label><input name="phone" value="${esc(s.phone)}" placeholder="VD: 0901234567"></div>
+      <div><label>Tỷ lệ mặc định (0.01 = 1%)</label><input name="rate" type="number" step="0.0001" min="0" value="${Number(s.rate)||0.01}"></div>
+      <div class="full"><label>Đơn vị / Địa chỉ</label><input name="unit" value="${esc(s.unit)}" placeholder="TT Porsche SG..."></div>
+      <div class="full"><label>Trạng thái</label>
+        <select name="status">
+          <option value="Đang làm việc"${stVal==="Đang làm việc"?" selected":""}>Đang làm việc</option>
+          <option value="Tạm nghỉ"${stVal==="Tạm nghỉ"?" selected":""}>Tạm nghỉ</option>
+          <option value="Đã nghỉ việc"${stVal==="Đã nghỉ việc"?" selected":""}>Đã nghỉ việc</option>
+        </select>
+      </div>
+      <div class="full factions">
+        <button type="submit" class="cta-green" id="btnSaveSale" style="flex:1">${isEdit ? "Lưu thay đổi & Đồng bộ" : "Lưu & Đồng bộ Sale"}</button>
+        <button type="button" class="tg" onclick="openManageSales()">Danh sách</button>
+      </div>
+      <div class="full" id="fSaleMsg"></div>
+    </form>`;
+  $("dr").classList.add("o");
+}
+
+function openAddSale(){ openSaleForm(null); }
+
+async function submitSale(ev){
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  const g = k => String(fd.get(k) || "").trim();
+  const isEdit = g("mode") === "edit";
+  const oldCode = g("oldCode");
+  const oldName = normSale(g("oldName"));
+  const name = normSale(g("name"));
+  const phone = normPhone(g("phone"));
+  const saleObj = {
+    code: g("code") || oldCode || nextSaleCode(),
+    name,
+    fullName: g("fullName") || g("name"),
+    phone,
+    unit: g("unit") || "TT Porsche SG",
+    rate: Number(g("rate")) || 0.01,
+    status: g("status") || "Đang làm việc"
+  };
+
+  if (phone) savePhone("sale:" + name, phone);
+  const btn = $("btnSaveSale"), msg = $("fSaleMsg"), apiUrl = getApiUrl();
+
+  const applyLocalSale = () => {
+    const nextCat = SALES_CATALOG.filter(s => normSale(s.name) !== oldName && normSale(s.name) !== name);
+    nextCat.push(saleObj);
+    mergeCatalog(nextCat, D);
+    renderAll();
+  };
+
+  if (!apiUrl) {
+    const ps = getPendingSales().filter(s => normSale(s.name) !== oldName && normSale(s.name) !== name);
+    ps.push(saleObj);
+    setPendingSales(ps);
+    applyLocalSale();
+    msg.innerHTML = `<div class="msg ok">${isEdit ? "Đã cập nhật Sale" : "Đã thêm Sale mới"} <b>${esc(name)}</b>.</div>`;
+    setTimeout(() => openManageSales(), 700);
+    return;
+  }
+
+  const origTxt = btn.textContent;
+  btn.disabled = true; btn.textContent = "Đang đồng bộ…";
+  msg.innerHTML = "";
+  try {
+    await postToAppsScript(apiUrl, isEdit ? {
+      action: "updateSale",
+      oldCode,
+      oldName,
+      sale: saleObj
+    } : {
+      action: "appendSale",
+      sale: saleObj
+    });
+    addRecentSale(saleObj, isEdit ? oldName : name);
+    applyLocalSale();
+    msg.innerHTML = `<div class="msg ok">${isEdit ? "Đã cập nhật Sale" : "Đã thêm Sale mới"} <b>${esc(name)}</b> và đồng bộ Sheet!</div>`;
+    setTimeout(() => { openManageSales(); loadData(false, true); }, 700);
+  } catch(err) {
+    msg.innerHTML = `<div class="msg err">Lỗi đồng bộ: ${esc(err.message)}</div>`;
+    btn.disabled = false; btn.textContent = origTxt;
+  }
+}
+
+async function deleteSaleItem(saleName){
+  const key = normSale(saleName);
+  const rec = SALES_CATALOG.find(s => normSale(s.name) === key);
+  if (!rec) return;
+  const countHd = D.filter(d => normSale(d.sale) === key).length;
+  const note = countHd
+    ? `\n(Lưu ý: Sale này đang có ${countHd} hợp đồng — các hợp đồng vẫn được giữ nguyên, chỉ xóa dòng khỏi Danh mục Sale.)`
+    : "";
+  if (!window.confirm(`Xác nhận xóa Sale "${rec.name}"${rec.code ? " ("+rec.code+")" : ""} khỏi Danh mục Sale?${note}`)) return;
+
+  const msgEl = $("smMsg");
+  const apiUrl = getApiUrl();
+  if (msgEl) msgEl.innerHTML = `<div class="msg">Đang xóa <b>${esc(rec.name)}</b> khỏi Google Sheet…</div>`;
+
+  try {
+    if (apiUrl) {
+      await postToAppsScript(apiUrl, { action: "deleteSale", code: rec.code, name: rec.name });
+    }
+    markDeletedSale(rec.name);
+    SALES_CATALOG = SALES_CATALOG.filter(s => normSale(s.name) !== key);
+    renderAll();
+    openManageSales();
+    showToast(`Đã xóa Sale <b>${esc(rec.name)}</b> khỏi Danh mục Sale.`, 2800);
+    setTimeout(() => loadData(false, true), 800);
+  } catch(err) {
+    if (msgEl) msgEl.innerHTML = `<div class="msg err">Lỗi xóa Sale: ${esc(err.message)}</div>`;
+  }
+}
+
+// ================= THÊM / SỬA / TÁI TỤC HỢP ĐỒNG & TẢI FILE LÊN DRIVE =================
+function nextContractId(){
+  let maxN = 0;
+  D.forEach(d => {
+    const m = String(d.id).match(/^HD(\d+)$/i);
+    if (m) maxN = Math.max(maxN, parseInt(m[1], 10));
+  });
+  return "HD" + String(maxN + 1).padStart(3, "0");
+}
+
+function cleanDash(v){ return (v && v !== "—") ? v : ""; }
+
+function readFileAsBase64(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const s = String(reader.result || "");
+      const idx = s.indexOf(",");
+      resolve(idx >= 0 ? s.slice(idx + 1) : s);
+    };
+    reader.onerror = () => reject(new Error("Không thể đọc file đã chọn."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function onPickContractFile(inp){
+  const f = inp.files && inp.files[0];
+  const lbl = $("upFileName");
+  if (!lbl) return;
+  if (!f) {
+    lbl.textContent = "Chưa chọn file (PDF, ảnh, Word… tối đa 20MB)";
+    return;
+  }
+  const mb = (f.size / (1024 * 1024)).toFixed(2);
+  lbl.innerHTML = `<b>${esc(f.name)}</b> (${mb} MB) — sẽ tự tạo thư mục theo Sale &amp; Khách hàng khi lưu`;
+}
+
+function openContractForm(rec, mode){
+  const m = mode || "add";
+  const isEdit = m === "edit";
+  const isRenew = m === "renew";
+  const today = new Date();
+  const nextYear = new Date(today); nextYear.setFullYear(nextYear.getFullYear() + 1);
+  const allSales = getSaleList();
+
+  let d;
+  if (isEdit && rec) {
+    d = rec;
+  } else if (isRenew && rec) {
+    const newStart = (rec.e instanceof Date && !isNaN(rec.e)) ? new Date(rec.e) : today;
+    const newEnd = new Date(newStart); newEnd.setFullYear(newEnd.getFullYear() + 1);
+    const oldNote = cleanDash(rec.gc);
+    const renewTag = "Tái tục từ " + rec.id;
+    const mergedNote = oldNote ? (oldNote.includes(renewTag) ? oldNote : oldNote + " · " + renewTag) : renewTag;
+    d = {
+      ...rec,
+      id: nextContractId(),
+      stOrig: "Hiệu lực",
+      s: newStart,
+      e: newEnd,
+      gc: mergedNote,
+      link: "",
+      pay: "unpaid"
+    };
+  } else {
+    d = {
+      id: nextContractId(),
+      sale: "",
+      stOrig: "Hiệu lực",
+      xe: "",
+      bs: "",
+      sk: "",
+      sm: "",
+      nam: today.getFullYear(),
+      cho: 5,
+      gt: 0,
+      rate: 0.01,
+      vcx: 0,
+      td: 530700,
+      tong: 530700,
+      dk: "BS02, 04, 05, 06",
+      s: today,
+      e: nextYear,
+      kh: "",
+      khPhone: "",
+      dc: "",
+      gc: "",
+      link: "",
+      pay: "unpaid"
+    };
+  }
+
+  const saleKey = normSale(d.sale);
+  const salePhoneInit = saleKey ? (SALE_PHONES[saleKey] || getSavedPhones()["sale:"+saleKey] || "") : "";
+  const khPhoneInit = d.khPhone || (isEdit ? (getSavedPhones()["kh:"+d.id] || "") : "");
+  const stOrigNorm = String(d.stOrig || "").trim().toUpperCase();
+  const stOrigVal = (stOrigNorm === "R" || stOrigNorm.includes("RỚT") || stOrigNorm.includes("HỦY"))
+    ? "RỚT"
+    : stOrigNorm.includes("BÁN XE")
+      ? "BÁN XE"
+      : (stOrigNorm.includes("ĐÃ TÁI TỤC") || d.st === "t")
+        ? "Đã tái tục"
+        : "Hiệu lực";
+
+  const subLbl = isEdit
+    ? ("Chỉnh sửa hợp đồng · " + esc(d.id))
+    : isRenew
+      ? ("Tái tục từ " + esc(rec.id) + " · Tạo dòng mới giữ doanh thu năm cũ")
+      : "Hợp đồng mới";
+  const titleTxt = isEdit ? "Sửa hợp đồng" : isRenew ? "Tái tục hợp đồng" : "Thêm hợp đồng";
+  const btnTxt = isEdit ? "Lưu thay đổi & Đồng bộ Sheet" : isRenew ? "Lưu tái tục & Đồng bộ Sheet" : "Lưu & Đồng bộ Sheet";
+
+  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o');closeDatePicker()" aria-label="Đóng">×</button>
+    <span class="lbl">${subLbl}</span>
+    <h3>${titleTxt}</h3>
+    <form id="fAdd" class="fg" onsubmit="submitContract(event)">
+      <input type="hidden" name="mode" value="${isEdit ? "edit" : "add"}">
+      <input type="hidden" name="oldId" value="${isEdit ? esc(d.id) : ""}">
+      <input type="hidden" name="link" id="iLink" value="${esc(d.link || "")}">
+      <div><label>Mã HĐ *</label><input name="id" required value="${esc(d.id)}"></div>
+      <div><label>Sale phụ trách * (gõ tên mới để tự tạo)</label><input name="sale" id="iSale" list="dlSales" required value="${esc(d.sale)}" placeholder="VD: A DŨNG hoặc tên Sale mới"><datalist id="dlSales">${allSales.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div>
+      <div class="full"><label>SĐT Sale (tự lưu nếu là Sale mới)</label><input name="salePhone" id="iSalePhone" value="${esc(salePhoneInit)}" placeholder="VD: 0931836911 (không bắt buộc)"></div>
+      <div class="full"><label>Hiệu xe *</label><input name="xe" required value="${esc(cleanDash(d.xe))}" placeholder="VD: PORSCHE MACAN"></div>
+      <div><label>Biển số</label><input name="bs" value="${esc(cleanDash(d.bs))}" placeholder="VD: 51K-123.45"></div>
+      <div><label>Trạng thái gốc</label><select name="stOrig" id="iStOrig">
+        <option value="Hiệu lực"${stOrigVal==="Hiệu lực"?" selected":""}>Hiệu lực</option>
+        <option value="Đã tái tục"${stOrigVal==="Đã tái tục"?" selected":""}>Đã tái tục</option>
+        <option value="RỚT"${stOrigVal==="RỚT"?" selected":""}>RỚT</option>
+        <option value="BÁN XE"${stOrigVal==="BÁN XE"?" selected":""}>BÁN XE</option>
+      </select></div>
+      <div><label>Số khung</label><input name="sk" value="${esc(cleanDash(d.sk))}" placeholder="WP1ZZZ..."></div>
+      <div><label>Số máy</label><input name="sm" value="${esc(cleanDash(d.sm))}"></div>
+      <div><label>Năm SX</label><input name="nam" type="number" value="${esc(cleanDash(d.nam))}"></div>
+      <div><label>Số chỗ</label><input name="cho" type="number" value="${esc(cleanDash(d.cho))}"></div>
+      <div><label>Giá trị xe (VNĐ)</label><input name="gt" id="iGt" type="number" step="1000000" min="0" value="${Number(d.gt)||0}"></div>
+      <div><label>Tỷ lệ VCX (vd: 0.01 = 1%)</label><input name="rate" id="iRate" type="number" step="0.0001" min="0" value="${Number(d.rate)||0.01}"></div>
+      <div><label>Phí Vật chất xe (VNĐ)</label><input name="vcx" id="iVcx" type="number" min="0" value="${Number(d.vcx)||0}"></div>
+      <div><label>Phí TNDS (VNĐ)</label><input name="td" id="iTd" type="number" min="0" value="${Number(d.td)||0}"></div>
+      <div class="full"><label>Tổng phí BH (VNĐ)</label><input name="tong" id="iTong" type="number" min="0" value="${Number(d.tong)||0}"></div>
+      <div class="full"><label>Điều khoản BS</label><input name="dk" value="${esc(cleanDash(d.dk) || "BS02, 04, 05, 06")}"></div>
+      <div>
+        <label>Hiệu lực từ (ngày/tháng/năm) *</label>
+        <div class="dp-wrap">
+          <input name="s" id="iS" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" required value="${d.s ? fmtVN(d.s) : fmtVN(today)}" onclick="openDatePicker(this)">
+          <button type="button" class="dp-btn" onclick="openDatePicker($('iS'))" title="Chọn ngày">📅</button>
+        </div>
+      </div>
+      <div>
+        <label>Hiệu lực đến (ngày/tháng/năm) *</label>
+        <div class="dp-wrap">
+          <input name="e" id="iE" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" required value="${d.e ? fmtVN(d.e) : fmtVN(nextYear)}" onclick="openDatePicker(this)">
+          <button type="button" class="dp-btn" onclick="openDatePicker($('iE'))" title="Chọn ngày">📅</button>
+        </div>
+      </div>
+      <div class="full"><label>Chủ xe / Khách hàng *</label><input name="kh" required value="${esc(cleanDash(d.kh))}" placeholder="Họ tên hoặc Tên công ty"></div>
+      <div><label>SĐT Chủ xe / Khách hàng</label><input name="khPhone" id="iKhPhone" type="tel" inputmode="tel" value="${esc(khPhoneInit)}" placeholder="VD: 0901234567"></div>
+      <div><label>Trạng thái thanh toán *</label><select name="payStatus" id="iPayStatus">
+        <option value="unpaid"${d.pay==="unpaid"?" selected":""}>Chưa thu phí</option>
+        <option value="paid"${d.pay==="paid"?" selected":""}>Đã thu phí</option>
+        <option value="stop"${d.pay==="stop" || stOrigVal==="RỚT"?" selected":""}>Dừng</option>
+      </select></div>
+      <div class="full"><label>Ngân hàng thụ hưởng (nếu vay NH)</label><input id="iBankQuick" placeholder="VD: BIDV, VCB, TCB… (tự nối vào ghi chú)"></div>
+      <div class="full"><label>Địa chỉ HĐ</label><input name="dc" value="${esc(cleanDash(d.dc))}" placeholder="Địa chỉ trên hợp đồng"></div>
+      <div class="full"><label>Ghi chú / Ngân hàng</label><textarea name="gc" id="iGc" placeholder="VD: Có ngân hàng BIDV, Đồng BH MIC, SĐT khách hàng...">${esc(cleanDash(d.gc))}</textarea></div>
+      <div class="full">
+        <label>Tải hợp đồng lên Google Drive</label>
+        <div class="up-box">
+          <div class="up-row">
+            <input type="file" id="iFile" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" style="display:none" onchange="onPickContractFile(this)">
+            <button type="button" class="tg" onclick="$('iFile').click()">📎 Tải hợp đồng</button>
+            <span class="up-file-name" id="upFileName">Chưa chọn file (PDF, ảnh, Word… tối đa 20MB)</span>
+          </div>
+          ${d.link ? `<a class="up-link" href="${esc(d.link)}" target="_blank" rel="noopener">📄 Xem file hợp đồng đã tải lên ↗</a>` : ""}
+        </div>
+      </div>
+      <div class="full factions">
+        <button type="submit" class="${isRenew ? "cta-green" : "cta"}" id="btnSave" style="flex:1">${btnTxt}</button>
+        ${isEdit ? `<button type="button" class="ebtn dbtn" id="btnDelContract" onclick="deleteContract('${esc(d.id).replace(/'/g,"\\'")}')" style="padding:10px 14px;font-size:12px">🗑 Xóa hợp đồng</button>` : ""}
+        <button type="button" class="tg" onclick="$('dr').classList.remove('o');closeDatePicker()">Hủy</button>
+      </div>
+      <div class="full" id="fMsg"></div>
+    </form>`;
+
+  if ($("iStOrig") && $("iPayStatus")) {
+    $("iStOrig").onchange = () => {
+      if ($("iStOrig").value === "RỚT") {
+        $("iPayStatus").value = "stop";
+      } else if ($("iPayStatus").value === "stop") {
+        $("iPayStatus").value = "unpaid";
+      }
+    };
+  }
+  $("iSale").oninput = () => {
+    const k = normSale($("iSale").value);
+    const p = SALE_PHONES[k] || getSavedPhones()["sale:"+k] || "";
+    if (p) $("iSalePhone").value = p;
+  };
+  if ($("iBankQuick")) {
+    $("iBankQuick").onchange = () => {
+      const bVal = $("iBankQuick").value.trim();
+      if (!bVal) return;
+      const cur = $("iGc").value.trim();
+      const tagBank = /ngân hàng|nh/i.test(bVal) ? bVal : ("Có ngân hàng " + bVal);
+      if (!stripAccents(cur).includes(stripAccents(bVal))) {
+        $("iGc").value = cur ? (cur + " · " + tagBank) : tagBank;
+      }
+      $("iBankQuick").value = "";
+    };
+  }
+  const calc = () => {
+    const gt = Number($("iGt").value)||0, rate = Number($("iRate").value)||0;
+    const vcx = Math.round(gt * rate);
+    $("iVcx").value = vcx;
+    $("iTong").value = vcx + (Number($("iTd").value)||0);
+  };
+  const calcTong = () => {
+    $("iTong").value = (Number($("iVcx").value)||0) + (Number($("iTd").value)||0);
+  };
+  $("iGt").oninput = calc;
+  $("iRate").oninput = calc;
+  $("iVcx").oninput = calcTong;
+  $("iTd").oninput = calcTong;
+  $("iS").onchange = () => {
+    const d0 = parseDate($("iS").value);
+    if (d0) { const e0 = new Date(d0); e0.setFullYear(e0.getFullYear()+1); $("iE").value = fmtVN(e0); }
+  };
+
+  $("dr").classList.add("o");
+}
+
+function openAdd(){ openContractForm(null, "add"); }
+function openEdit(ev, id){
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  const rec = D.find(x => x.id === id);
+  if (rec) openContractForm(rec, "edit");
+}
+function openRenew(ev, id){
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  const rec = D.find(x => x.id === id);
+  if (rec) openContractForm(rec, "renew");
+}
+
+async function postToAppsScript(apiUrl, payload){
+  const res = await fetch(apiUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  const text = await res.text();
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch(e) {
+    if (/<!DOCTYPE|<html/i.test(text)) {
+      throw new Error("Apps Script chưa được cấp quyền Google Drive hoặc chưa triển khai Phiên bản mới.");
+    }
+    throw new Error("Phản hồi không hợp lệ từ máy chủ: " + text.slice(0, 120));
+  }
+  if (!json || !json.ok) throw new Error((json && json.error) || "Ghi dữ liệu thất bại");
+  return json;
+}
+
+async function deleteContract(id){
+  const rec = D.find(x => x.id === id);
+  if (!rec) return;
+  const info = `${rec.id} · ${rec.xe}${rec.bs && rec.bs !== "—" ? " (" + rec.bs + ")" : ""} · KH: ${rec.kh}`;
+  if (!window.confirm(`Xác nhận xóa vĩnh viễn hợp đồng này?\n\n${info}\n\n(Thao tác này sẽ xóa dòng tương ứng trên Google Sheet)`)) return;
+
+  const btn = $("btnDelContract");
+  const msg = $("fMsg");
+  const apiUrl = getApiUrl();
+  if (btn) { btn.disabled = true; btn.textContent = "Đang xóa…"; }
+  if (msg) msg.innerHTML = `<div class="msg">Đang xóa hợp đồng <b>${esc(rec.id)}</b>…</div>`;
+
+  try {
+    if (apiUrl) {
+      await postToAppsScript(apiUrl, {
+        action: "delete",
+        gid: Number(SHEET_GID),
+        id: rec.id
+      });
+    }
+    markDeletedRow(rec.id);
+    D = D.filter(x => x.id !== rec.id);
+    renderAll();
+    $("dr").classList.remove("o");
+    closeDatePicker();
+    showToast(`Đã xóa hợp đồng <b>${esc(rec.id)}</b>${apiUrl ? " và đồng bộ Google Sheet" : ""}.`, 3200);
+    if (apiUrl) setTimeout(() => loadData(false, true), 900);
+  } catch(err) {
+    if (msg) msg.innerHTML = `<div class="msg err">Lỗi xóa hợp đồng: ${esc(err.message)}</div>`;
+    if (btn) { btn.disabled = false; btn.textContent = "🗑 Xóa hợp đồng"; }
+  }
+}
+
+async function submitContract(ev){
+  ev.preventDefault();
+  closeDatePicker();
+  const fd = new FormData(ev.target);
+  const g = k => String(fd.get(k) || "").trim();
+  const isEdit = g("mode") === "edit";
+  const oldId = g("oldId");
+  const saleName = normSale(g("sale"));
+  const salePhone = normPhone(g("salePhone"));
+  const sDate = parseDate(g("s"));
+  const eDate = parseDate(g("e"));
+  if (!sDate || !eDate) {
+    $("fMsg").innerHTML = `<div class="msg err">Vui lòng nhập đúng định dạng ngày/tháng/năm (VD: 09/12/2026).</div>`;
+    return;
+  }
+  const stCode = mapStatus(g("stOrig"), "", eDate);
+  const stEffLabel = g("stOrig") === "Hiệu lực" ? (ST[stCode] || "Còn hiệu lực") : g("stOrig");
+
+  if (salePhone) savePhone("sale:" + saleName, salePhone);
+
+  const isNewSale = !SALES_CATALOG.some(s => normSale(s.name) === saleName);
+  const newSaleObj = isNewSale ? {
+    code: nextSaleCode(),
+    name: saleName,
+    fullName: g("sale"),
+    phone: salePhone,
+    unit: "TT Porsche SG",
+    rate: Number(g("rate")) || 0.01,
+    status: "Đang làm việc"
+  } : null;
+
+  const btn = $("btnSave");
+  const msg = $("fMsg");
+  const apiUrl = getApiUrl();
+  const origLabel = btn.textContent;
+  const fileInp = $("iFile");
+  const fileObj = (fileInp && fileInp.files && fileInp.files[0]) ? fileInp.files[0] : null;
+  let contractLink = g("link");
+
+  if (fileObj && fileObj.size > 20 * 1024 * 1024) {
+    msg.innerHTML = `<div class="msg err">File vượt quá 20MB. Vui lòng nén nhỏ file trước khi tải lên.</div>`;
+    return;
+  }
+
+  btn.disabled = true;
+  msg.innerHTML = "";
+
+  try {
+    // Bước 1: Nếu người dùng chọn file hợp đồng -> tải lên Google Drive (tự tạo thư mục Sale - Khách hàng)
+    if (fileObj && apiUrl) {
+      btn.textContent = "Đang tải hợp đồng lên Drive…";
+      const base64 = await readFileAsBase64(fileObj);
+      const upRes = await postToAppsScript(apiUrl, {
+        action: "uploadContract",
+        folderId: DRIVE_FOLDER_ID,
+        sale: saleName,
+        customer: g("kh").toUpperCase(),
+        contractId: g("id"),
+        fileName: fileObj.name,
+        mimeType: fileObj.type || "application/octet-stream",
+        base64
+      });
+      if (!upRes || !upRes.fileUrl) {
+        throw new Error("Tải file lên Drive thất bại (không nhận được link file). Hãy kiểm tra quyền Drive trong Apps Script.");
+      }
+      contractLink = upRes.fileUrl;
+    }
+
+    const payLabel = (stCode === "r" || g("payStatus") === "stop") ? "Dừng" : (g("payStatus") === "unpaid" ? "Chưa thu phí" : "Đã thu phí");
+    const khPhoneVal = normPhone(g("khPhone")) || g("khPhone");
+    if (khPhoneVal) savePhone("kh:" + g("id"), khPhoneVal);
+    const row23 = [
+      g("id"),
+      saleName,
+      g("stOrig"),
+      g("xe").toUpperCase(),
+      g("bs"),
+      g("sk"),
+      g("sm"),
+      g("nam") ? Number(g("nam")) : "",
+      g("cho") ? Number(g("cho")) : "",
+      Number(g("gt")) || 0,
+      Number(g("rate")) || 0,
+      Number(g("vcx")) || 0,
+      Number(g("td")) || 0,
+      Number(g("tong")) || 0,
+      g("dk"),
+      fmtVN(sDate),
+      fmtVN(eDate),
+      stEffLabel,
+      g("kh").toUpperCase(),
+      g("dc"),
+      g("gc"),
+      contractLink,
+      payLabel,
+      khPhoneVal
+    ];
+
+    const applyLocal = () => {
+      const rec = arrayToRecord(row23, D.length);
+      if (rec) {
+        if (isEdit) {
+          const idx = D.findIndex(x => x.id === oldId || x.id === rec.id);
+          if (idx >= 0) D[idx] = rec; else D.push(rec);
+        } else {
+          D.push(rec);
+        }
+      }
+      if (newSaleObj) SALES_CATALOG.push(newSaleObj);
+      mergeCatalog(SALES_CATALOG, D);
+      renderAll();
+    };
+
+    if (!apiUrl) {
+      const pending = getPending().filter(r => r[0] !== oldId && r[0] !== row23[0]);
+      pending.push(row23);
+      setPending(pending);
+      if (newSaleObj) {
+        const ps = getPendingSales();
+        ps.push(newSaleObj);
+        setPendingSales(ps);
+      }
+      applyLocal();
+      msg.innerHTML = `<div class="msg ok">${isEdit ? "Đã cập nhật hợp đồng" : "Đã thêm hợp đồng mới"} <b>${esc(row23[0])}</b>.</div>`;
+      setTimeout(() => $("dr").classList.remove("o"), 800);
+      return;
+    }
+
+    // Bước 2: Ghi dòng hợp đồng (kèm link Drive cột V & Trạng thái thanh toán cột W) lên Google Sheet
+    btn.textContent = "Đang đồng bộ Sheet…";
+    await postToAppsScript(apiUrl, {
+      action: isEdit ? "update" : "append",
+      gid: Number(SHEET_GID),
+      oldId: isEdit ? oldId : undefined,
+      row: row23,
+      saleInfo: newSaleObj || (salePhone ? { name: saleName, phone: salePhone } : null)
+    });
+
+    addRecentRow(row23, isEdit ? oldId : row23[0]);
+    if (newSaleObj) addRecentSale(newSaleObj, saleName);
+    applyLocal();
+
+    msg.innerHTML = `<div class="msg ok">${isEdit ? "Đã cập nhật hợp đồng" : "Đã thêm hợp đồng mới"} <b>${esc(row23[0])}</b>${contractLink ? ' · <a class="up-link" href="'+esc(contractLink)+'" target="_blank" rel="noopener">Xem file vừa tải ↗</a>' : ""}.</div>`;
+    setTimeout(() => { $("dr").classList.remove("o"); loadData(false, true); }, 900);
+  } catch(err) {
+    msg.innerHTML = `<div class="msg err">Lỗi đồng bộ: ${esc(err.message)}</div>`;
+    btn.disabled = false; btn.textContent = origLabel;
+  }
+}
+
+// ================= ĐIỀU HƯỚNG, SLIDE MÀU CHÂN TAB & GIAO DIỆN SÁNG/TỐI =================
+function moveNavSlide(){
+  const slide = $("navSlide");
+  const active = document.querySelector("#mainNav a.on");
+  if (!slide || !active) return;
+  slide.style.width = active.offsetWidth + "px";
+  slide.style.transform = `translateX(${active.offsetLeft}px)`;
+  slide.style.opacity = "1";
+}
+
+function go(n){ $("fs").value = n; location.hash = "contracts"; }
+function route(){
+  const h = location.hash.slice(1), v = ["overview","sales","contracts"].includes(h) ? h : "overview";
+  document.querySelectorAll(".v").forEach(e => e.classList.toggle("on", e.id === v));
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.dataset.v === v));
+  $("dr").classList.remove("o");
+  closeDatePicker();
+  table();
+  requestAnimationFrame(moveNavSlide);
+}
+let tm = "auto"; try { tm = localStorage.getItem("tm") || "auto"; } catch(e){}
+function setTm(){
+  const r = document.documentElement;
+  tm === "auto" ? r.removeAttribute("data-theme") : r.setAttribute("data-theme", tm);
+  $("tg").textContent = {auto:"◐ Tự động", light:"☀ Sáng", dark:"☾ Tối"}[tm];
+}
+$("tg").onclick = () => { tm = {auto:"light", light:"dark", dark:"auto"}[tm]; try { localStorage.setItem("tm", tm); } catch(e){} setTm(); };
+setTm();
+
+addEventListener("hashchange", route);
+addEventListener("resize", moveNavSlide);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveNavSlide);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadData(false, true); });
+setInterval(() => { if (!document.hidden) loadData(false, true); }, 60000);
+
+route();
+loadData(false);
+</script>
+</body>
+</html>
