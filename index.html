@@ -12,7 +12,7 @@
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Helvetica Neue",Arial,sans-serif}
 
-/* Chỉ giữ đường chỉ mảnh 2px sát mép trên cùng, tuyệt đối không che menu */
+/* Đường chỉ mảnh 2px sát mép trên cùng, không che menu */
 #topLoader{position:fixed;top:0;left:0;right:0;height:2px;z-index:99;pointer-events:none;opacity:0;transition:opacity .18s;background:rgba(213,0,28,.12);overflow:hidden}
 #topLoader.on{opacity:1}
 #topLoader::after{content:"";position:absolute;top:0;bottom:0;left:-35%;width:35%;background:var(--red);animation:slideBar 1s infinite ease-in-out}
@@ -26,13 +26,14 @@ nav a.on{border-color:var(--red);font-weight:400}
 
 .cta{background:var(--red);color:#fff;border:0;padding:10px 20px;font-size:13px;letter-spacing:.03em;cursor:pointer;border-radius:3px;white-space:nowrap;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .cta:disabled{opacity:.65;cursor:not-allowed}
-.cta.green{background:var(--ok)}
+.cta.green{background:var(--ok);color:#fff;border:0}
+.cta.green:hover{filter:brightness(1.06)}
 .cta.dark{background:var(--fg);color:var(--bg)}
 .tg{background:none;border:1px solid var(--line);color:var(--fg);padding:8px 12px;font-size:12px;cursor:pointer;border-radius:3px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .tg:hover{background:var(--soft)}
 .area-sel{border:1px solid var(--red);color:var(--fg);background:var(--soft);padding:7px 10px;font-size:13px;font-weight:500;border-radius:3px;min-width:175px}
 
-/* Màn hình đăng nhập & Hộp thông báo trạng thái đăng nhập tinh tế */
+/* Màn hình đăng nhập */
 .hero{background:var(--hero);color:#fff;padding:64px 32px;min-height:100vh}
 .hero small,.lbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}.hero small{color:#aaa}
 .hero h1{font-size:clamp(30px,5vw,54px);line-height:1.08;margin:12px 0 36px;font-weight:600;max-width:760px}.hero h1 em{font-style:normal;color:var(--red)}
@@ -53,11 +54,12 @@ h2{font-size:22px;font-weight:600;margin:0 0 16px}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 input,select,textarea{background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:9px 12px;font:inherit;font-size:14px;border-radius:3px;min-width:130px}
 textarea{width:100%;min-height:76px}.tools input[type=search]{flex:1;min-width:220px}
-.tw{overflow-x:auto;border:1px solid var(--line)}table{border-collapse:collapse;width:100%;min-width:960px;font-size:13px}
+.tw{overflow-x:auto;border:1px solid var(--line)}table{border-collapse:collapse;width:100%;min-width:1040px;font-size:13px}
 th{background:var(--soft);text-align:left;padding:12px 14px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
 td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.row:hover td{background:var(--soft)}td input[type=checkbox],th input[type=checkbox]{min-width:0}
 .tag{display:inline-block;padding:2px 9px;border:1px solid;font-size:11px;white-space:nowrap;border-radius:2px}.c{color:var(--ok)}.h{color:var(--mut)}.r{color:var(--red)}.b{color:#b26a00}.sx{color:var(--red);font-size:13px}
 .area-pill{display:inline-block;padding:2px 7px;background:var(--soft);border:1px solid var(--line);border-radius:2px;font-size:11.5px;white-space:nowrap}
+.mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
 .prog{height:6px;background:var(--soft);margin:6px 0}.prog i{display:block;height:100%;background:var(--red)}
 .banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--red);padding:10px 16px;margin-bottom:20px;font-size:13px}
 
@@ -113,7 +115,6 @@ td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.r
 </style>
 </head>
 <body>
-<!-- Đường chỉ tiến trình 2px sát mép trên cùng, không che menu -->
 <div id="topLoader"></div>
 
 <section class="hero" id="login">
@@ -183,7 +184,18 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&am
 const pad2 = n => ("0" + n).slice(-2);
 const todayVN = () => { const d = new Date(); return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear(); };
 
-/* Thanh chỉ mảnh 2px chạy sát mép trên cùng */
+/* Kiểm tra địa chỉ thiếu (trống hoặc chỉ có tên Phường / Quận / Thành phố) */
+function isMissingAddress(ad) {
+  const s = String(ad || "").trim();
+  if (!s || s === "-" || s === "—") return true;
+  const parts = s.split(/[,;\-]+/).map(p => p.trim()).filter(Boolean);
+  if (!parts.length) return true;
+  const adminSeg = /^(?:(?:phường|p\.?|xã|x\.?|thị\s*trấn|tt\.?|quận|q\.?|huyện|h\.?|thành\s*phố|tp\.?|tỉnh)\s*[\wÀ-ỹ0-9.\s]*|(?:tp\.?\s*hcm|tphcm|hồ\s*chí\s*minh|ho\s*chi\s*minh))$/i;
+  const remain = parts.filter(p => !adminSeg.test(p));
+  return remain.length === 0;
+}
+
+/* Đường chỉ mảnh 2px sát mép trên cùng */
 let loadCount = 0;
 function showBar() {
   loadCount++;
@@ -210,7 +222,7 @@ function setLoginMsg(type, text) {
 
 let U = [], R = [], AREAS = [...DEFAULT_AREAS], CUR_GID = DEFAULT_GID, CUR_AREA = "Tất cả (03 khu vực)", TOKEN = "";
 let me = null, tab = "", sel = new Set(), pre = "", vis = [];
-const AREA_CACHE = {}; // Cache theo "all" và từng GID
+const AREA_CACHE = {};
 
 const cur = () => me;
 const base = () => R;
@@ -229,21 +241,31 @@ const kp = a => `<div class="kpis">${a.map(k => `<div class="kpi"><span class="l
 const pc = (d, t) => t ? Math.round(d / t * 100) + "%" : "0%";
 const cleanErr = e => String((e && e.message) || e).replace(/^(Error|Exception):\s*/, "").replace(/^PHIEN_HET_HAN:\s*/, "");
 
-/* Giải nén mảng gọn từ getData; uid duy nhất = gid + "_" + rowId */
+/* Giải nén mảng gọn từ getData */
 function unpackRows(d) {
   if (!d || !d.rows) return [];
   if (!d.compact) return d.rows;
   return d.rows.map(a => {
     const gid = a[15] || DEFAULT_AREAS[0].gid;
     const area = a[16] || "Tân Sơn Hòa";
+    const ad = a[9] || "";
     return {
       uid: gid + "_" + a[0],
       i: a[0], gid: gid, area: area,
       stt: a[1], n: a[2], dob: a[3], sex: a[4], w: a[5], t: a[6],
-      c: a[7], ph: a[8], ad: a[9], nc: a[10], noc: a[11], ctv: a[12],
+      c: a[7], ph: a[8], ad: ad, nc: a[10], noc: a[11], ctv: a[12],
+      bhxh: a[17] || "",
+      missAd: isMissingAddress(ad),
       v: a[13] ? {
         tt: a[13][0],
-        adj: { cccd: a[13][1], ngay: a[13][2], noi: a[13][3], dc: a[13][4], sdt: a[13][5] },
+        adj: {
+          bhxh: a[13][10] || "",
+          cccd: a[13][1] || "",
+          ngay: a[13][2] || "",
+          noi: a[13][3] || "",
+          dc: a[13][4] || "",
+          sdt: a[13][5] || ""
+        },
         ngay: a[13][6], ht: a[13][7], ten: a[13][8], gc: a[13][9]
       } : null,
       files: a[14] ? String(a[14]).split("\n").filter(Boolean) : []
@@ -366,7 +388,6 @@ async function reload(first, force) {
     if (d.activeGid) CUR_GID = d.activeGid;
     if (d.activeArea) CUR_AREA = d.activeArea;
     AREA_CACHE[CUR_GID] = { rows: R, users: d.users };
-    // Nếu đang tải "all", tự động chia sẵn cache cho từng khu vực để chuyển tab 0ms
     if (String(CUR_GID) === "all") {
       AREAS.forEach(a => {
         AREA_CACHE[a.gid] = {
@@ -438,16 +459,21 @@ function ls() {
   const prog = !rs && !adm ? `<div class="prog" style="height:10px;margin:-10px 0 22px"><i style="width:${b.length ? d / b.length * 100 : 0}%"></i></div>` : "";
   return areaBanner() + head + prog + `<h2>${rs ? "Kết quả xác minh của tôi" : adm ? "Danh sách người hưởng — " + esc(CUR_AREA) : "Danh sách được giao — " + esc(CUR_AREA)}</h2>
 <div class="tools">
-  <input type="search" id="q" placeholder="Tìm họ tên, địa chỉ, số CCCD, SĐT…" oninput="fillTable()">
+  <input type="search" id="q" placeholder="Tìm họ tên, mã BHXH, CCCD, địa chỉ, SĐT…" oninput="fillTable()">
   ${adm ? `<select id="fc" onchange="fillTable()"><option value="">Tất cả CTV</option><option value="_"${pre == "_" ? " selected" : ""}>Chưa giao</option>${U.map(u => `<option value="${u.u}"${pre == u.u ? " selected" : ""}>${esc(u.n)} (${esc(u.u)})</option>`).join("")}</select>` : ""}
   ${rs ? "" : `<select id="fs" onchange="fillTable()"><option value="">Mọi trạng thái</option><option value="d">Đã xác minh</option><option value="n">Chưa xác minh</option></select>`}
+  <select id="fa" onchange="fillTable()" title="Lọc theo mức độ đầy đủ của địa chỉ chi tiết">
+    <option value="">Mọi địa chỉ</option>
+    <option value="full">Đầy đủ địa chỉ</option>
+    <option value="miss">Thiếu địa chỉ (chỉ Phường/Quận)</option>
+  </select>
   <select id="fw" onchange="fillTable()"><option value="">Tất cả phường/xã</option>${W.map(w => `<option>${esc(w)}</option>`).join("")}</select>
-  <button type="button" class="tg" onclick="exportExcel()" title="Xuất danh sách hiện tại ra file Excel">📥 Xuất Excel</button>
+  <button type="button" class="cta green" style="padding:8px 14px;font-size:12.5px" onclick="exportExcel()" title="Xuất danh sách hiện tại ra file Excel">📥 Xuất Excel</button>
 </div>
 ${adm ? `<div class="tools" style="background:var(--soft);padding:10px 12px;border:1px solid var(--line);border-radius:3px">
   <select id="as">${U.filter(u => !u.lock).map(u => `<option value="${u.u}">${esc(u.n)} (${esc(u.u)})</option>`).join("")}</select>
   <button class="cta" onclick="assign()">Giao đã chọn</button>
-  <button type="button" class="cta dark" onclick="openBulkAssign()" title="Dán danh sách tên/CCCD từ Excel hoặc Zalo để đối chiếu và giao hàng loạt">📋 Giao nhanh theo danh sách</button>
+  <button type="button" class="cta dark" onclick="openBulkAssign()" title="Dán danh sách STT, tên hoặc CCCD để đối chiếu và giao hàng loạt">📋 Giao nhanh theo danh sách</button>
   <div style="display:inline-flex;align-items:center;gap:4px">
     <input type="number" id="pickN" value="50" min="1" max="5000" style="width:78px;min-width:0;padding:8px" title="Số lượng hồ sơ chưa giao muốn chọn nhanh">
     <button type="button" class="tg" onclick="pickUnassignedN()" title="Tự động chọn N hồ sơ chưa giao đầu tiên trong bộ lọc hiện tại">Chọn nhanh chưa giao</button>
@@ -455,13 +481,20 @@ ${adm ? `<div class="tools" style="background:var(--soft);padding:10px 12px;bord
   <span id="sc" class="lbl"></span>
   <span id="am" class="ok"></span>
 </div>` : ""}
-<div class="tw"><table><thead><tr>${adm ? '<th><input type="checkbox" onchange="selAll(this.checked)"></th>' : ""}<th>STT</th>${isAll ? "<th>Khu vực</th>" : ""}<th>Họ và tên</th><th>Ngày sinh</th><th>Phường/Xã</th>${rs ? "<th>Tình trạng</th><th>Ngày XM</th><th>Hình thức</th><th>Hồ sơ</th>" : `<th>Loại hưởng</th><th>CCCD</th>${adm ? "<th>CTV</th>" : ""}<th>Kết quả</th>`}</tr></thead><tbody id="tb"></tbody></table></div><p class="lbl" id="cnt"></p>`;
+<div class="tw"><table><thead><tr>${adm ? '<th><input type="checkbox" onchange="selAll(this.checked)"></th>' : ""}<th>STT</th>${isAll ? "<th>Khu vực</th>" : ""}<th>Họ và tên</th><th>Ngày sinh</th><th>Phường/Xã</th><th>Mã số BHXH</th>${rs ? "<th>Tình trạng</th><th>Ngày XM</th><th>Hình thức</th><th>Hồ sơ</th>" : `<th>Loại hưởng</th><th>CCCD</th>${adm ? "<th>CTV</th>" : ""}<th>Kết quả</th>`}</tr></thead><tbody id="tb"></tbody></table></div><p class="lbl" id="cnt"></p>`;
 }
 
 function fillTable() {
-  const q = ($("q").value || "").toLowerCase(), fc = $("fc") ? $("fc").value : "", fs = $("fs") ? $("fs").value : "", fw = $("fw").value, adm = me.role === "admin", rs = tab === "rs", isAll = String(CUR_GID) === "all";
-  vis = base().filter(r => (!q || (r.n + " " + r.ad + " " + r.c + " " + r.ph).toLowerCase().includes(q)) && (!fc || (fc == "_" ? !r.ctv : r.ctv == fc)) && (!fs || (fs == "d" ? r.v : !r.v)) && (!fw || r.w == fw) && (!rs || r.v));
-  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td>${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td>${esc(r.n)}</td><td>${esc(r.dob)}</td><td>${esc(r.w)}</td>${rs ? `<td>${tag(r)}</td><td>${esc(r.v.ngay)}</td><td>${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td>${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td>` : `<td>${esc(r.t)}</td><td>${mk(r)}</td>${adm ? `<td>${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r)}</td>`}</tr>`).join("") || '<tr><td colspan="10" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
+  const q = ($("q").value || "").toLowerCase(), fc = $("fc") ? $("fc").value : "", fs = $("fs") ? $("fs").value : "", fa = $("fa") ? $("fa").value : "", fw = $("fw").value, adm = me.role === "admin", rs = tab === "rs", isAll = String(CUR_GID) === "all";
+  vis = base().filter(r =>
+    (!q || (r.n + " " + r.bhxh + " " + r.ad + " " + r.c + " " + r.ph).toLowerCase().includes(q)) &&
+    (!fc || (fc == "_" ? !r.ctv : r.ctv == fc)) &&
+    (!fs || (fs == "d" ? r.v : !r.v)) &&
+    (!fa || (fa == "miss" ? r.missAd : !r.missAd)) &&
+    (!fw || r.w == fw) &&
+    (!rs || r.v)
+  );
+  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td>${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td>${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}</td><td>${esc(r.dob)}</td><td>${esc(r.w)}</td><td class="mono">${esc(r.bhxh || "—")}</td>${rs ? `<td>${tag(r)}</td><td>${esc(r.v.ngay)}</td><td>${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td>${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td>` : `<td>${esc(r.t)}</td><td>${mk(r)}</td>${adm ? `<td>${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r)}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
   $("cnt").textContent = vis.length.toLocaleString("vi-VN") + " hồ sơ" + (vis.length > 300 ? " (hiển thị 300 hồ sơ đầu, hãy lọc để thu hẹp)" : "");
   if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size;
 }
@@ -469,7 +502,6 @@ function fillTable() {
 function tk(uid, on) { on ? sel.add(uid) : sel.delete(uid); if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size; }
 function selAll(on) { vis.forEach(r => on ? sel.add(r.uid) : sel.delete(r.uid)); fillTable(); }
 
-/* Chọn nhanh N hồ sơ CHƯA GIAO đầu tiên trong danh sách đang lọc (không trùng lặp, không đè người đã giao) */
 function pickUnassignedN() {
   const n = Math.max(1, parseInt($("pickN").value, 10) || 50);
   let added = 0;
@@ -501,7 +533,7 @@ async function assign() {
   finally { hideBar(); }
 }
 
-/* ---------- Giao nhanh theo STT, Dải STT hoặc Danh sách từ Google Sheet / Excel ---------- */
+/* ---------- Giao nhanh theo STT, Dải STT hoặc Danh sách ---------- */
 const normText = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/\s+/g, " ").trim();
 const normExact = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -520,7 +552,7 @@ function openBulkAssign() {
   $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
 <span class="lbl">Phân công hàng loạt thông minh</span>
 <h3>Giao nhanh theo STT / Danh sách</h3>
-<p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Hỗ trợ giao theo <strong>Số thứ tự (STT)</strong> trong file dữ liệu gốc (số lẻ, danh sách STT hoặc khoảng <code>1-100</code>), <strong>cột STT + Họ tên</strong> copy từ Google Sheet, hoặc <strong>Số CCCD</strong>.</p>
+<p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Hỗ trợ giao theo <strong>Số thứ tự (STT)</strong> trong file dữ liệu gốc (số lẻ, danh sách STT hoặc khoảng <code>1-100</code>), <strong>cột STT + Họ tên</strong> copy từ Google Sheet, <strong>Mã số BHXH</strong> hoặc <strong>Số CCCD</strong>.</p>
 
 <label>1. Chọn Cộng tác viên nhận hồ sơ
   <select id="bk_ctv">${ctvOpts}</select>
@@ -536,13 +568,12 @@ function openBulkAssign() {
     <button type="button" class="tg" style="border-color:var(--red);color:var(--red)" onclick="appendSttRange()">+ Thêm dãy</button>
   </div>
 </label>
-<label>4. Hoặc dán danh sách STT / Họ tên / CCCD từ Google Sheet
+<label>4. Hoặc dán danh sách STT / Mã BHXH / Họ tên / CCCD
   <textarea id="bk_text" style="min-height:130px" placeholder="Ví dụ cách nhập:
 1-50
 102, 105, 118
-205
-206	Nguyễn Văn An
-079055001234"></textarea>
+205	Nguyễn Văn An
+7912345678"></textarea>
 </label>
 <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
   <button type="button" class="cta dark" onclick="analyzeBulkList()">🔍 Đối chiếu &amp; Kiểm tra trùng/sót</button>
@@ -564,13 +595,11 @@ function appendSttRange() {
   analyzeBulkList();
 }
 
-/* Tách các dòng nhập vào thành danh sách token chuẩn: dải STT, STT lẻ, cặp STT+Tên, CCCD hoặc Họ tên */
 function parseBulkTokens(raw) {
   const tokens = [];
   const rawLines = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 
   rawLines.forEach(line => {
-    // Dải STT: "1-50", "100 - 250", "1..50", "1 đến 50"
     const mRange = line.match(/^(\d{1,5})\s*(?:-|–|—|\.\.|đến|den|to)\s*(\d{1,5})$/i);
     if (mRange) {
       const start = +mRange[1], end = +mRange[2];
@@ -582,20 +611,18 @@ function parseBulkTokens(raw) {
       }
     }
 
-    // Nhiều STT trên 1 dòng ngăn cách bởi dấu phẩy, chấm phẩy hoặc khoảng trắng: "1, 5, 12, 88"
     if (/^[\d\s,;]+$/.test(line) && /[\s,;]/.test(line)) {
       line.split(/[\s,;]+/).filter(Boolean).forEach(numStr => {
         const cleanNum = String(parseInt(numStr, 10));
         if (cleanNum.length <= 5) {
           tokens.push({ type: "stt", stt: cleanNum, label: "STT " + cleanNum, key: "stt:" + cleanNum });
         } else {
-          tokens.push({ type: "cccd", cccd: numStr, label: numStr, key: "cccd:" + numStr });
+          tokens.push({ type: "code", code: numStr, label: numStr, key: "code:" + numStr });
         }
       });
       return;
     }
 
-    // Dòng có cả STT và Họ tên (copy 2 cột từ Google Sheet/Excel): "105\tNguyễn Văn An" hoặc "105. Nguyễn Văn An"
     const mSttName = line.match(/^(\d{1,5})[\s\t\.\-\)]+([^\d].+)$/);
     if (mSttName) {
       const sttStr = String(parseInt(mSttName[1], 10));
@@ -610,18 +637,16 @@ function parseBulkTokens(raw) {
       return;
     }
 
-    // Chỉ có 1 dãy số: 1-5 chữ số là STT, 6-12 chữ số là CCCD
     if (/^\d+$/.test(line)) {
       if (line.length <= 5) {
         const sttStr = String(parseInt(line, 10));
         tokens.push({ type: "stt", stt: sttStr, label: "STT " + sttStr, key: "stt:" + sttStr });
       } else {
-        tokens.push({ type: "cccd", cccd: line, label: line, key: "cccd:" + line });
+        tokens.push({ type: "code", code: line, label: line, key: "code:" + line });
       }
       return;
     }
 
-    // Họ tên thông thường
     tokens.push({ type: "name", name: line, label: line, key: "name:" + normText(line) });
   });
 
@@ -629,9 +654,7 @@ function parseBulkTokens(raw) {
 }
 
 function getScopePool(scope) {
-  if (scope === "all") {
-    return AREA_CACHE["all"] ? AREA_CACHE["all"].rows : R;
-  }
+  if (scope === "all") return AREA_CACHE["all"] ? AREA_CACHE["all"].rows : R;
   if (AREA_CACHE[scope]) return AREA_CACHE[scope].rows;
   return R.filter(r => String(r.gid) === String(scope));
 }
@@ -641,11 +664,10 @@ function analyzeBulkList() {
   const allTokens = parseBulkTokens(raw);
   const resBox = $("bk_res");
   if (!allTokens.length) {
-    resBox.innerHTML = `<p class="sx" style="margin-top:10px">Vui lòng nhập hoặc dán ít nhất 1 STT, dải STT (vd: 1-50), họ tên hoặc số CCCD.</p>`;
+    resBox.innerHTML = `<p class="sx" style="margin-top:10px">Vui lòng nhập hoặc dán ít nhất 1 STT, dải STT (vd: 1-50), Mã BHXH, họ tên hoặc số CCCD.</p>`;
     return;
   }
 
-  // Khử trùng lặp ngay trên đầu vào
   const uniqueTokens = [];
   const seenInput = new Set();
   let dupInputCount = 0;
@@ -669,11 +691,10 @@ function analyzeBulkList() {
       matches = pool.filter(r => String(r.stt).trim() === tk.stt);
     } else if (tk.type === "stt_name") {
       const qNorm = normText(tk.name);
-      // Ưu tiên khớp đồng thời cả STT + Họ tên
       matches = pool.filter(r => String(r.stt).trim() === tk.stt && normText(r.n) === qNorm);
       if (!matches.length) matches = pool.filter(r => String(r.stt).trim() === tk.stt);
-    } else if (tk.type === "cccd") {
-      matches = pool.filter(r => String(r.c || "").includes(tk.cccd));
+    } else if (tk.type === "code") {
+      matches = pool.filter(r => String(r.bhxh || "").includes(tk.code) || String(r.c || "").includes(tk.code));
     } else {
       const qExact = normExact(tk.name);
       const qNorm = normText(tk.name);
@@ -712,7 +733,7 @@ function analyzeBulkList() {
         const note = c.ctv ? ` · <span class="r">Đã giao: ${esc(nm(c.ctv))}</span>` : ` · <span class="c">Chưa giao</span>`;
         html += `<label class="bulk-row" style="margin-top:4px;cursor:pointer">
           <input type="checkbox" class="bk-dup-chk" value="${c.uid}" ${disabled}>
-          <span><b>STT ${esc(c.stt)} · ${esc(c.n)}</b> (${esc(c.dob)}) — <span class="area-pill">${esc(c.area)}</span>, ${esc(c.w)}<br>CCCD: ${esc(c.c || "—")} · ĐC: ${esc(c.ad)}${note}</span>
+          <span><b>STT ${esc(c.stt)} · ${esc(c.n)}</b> (${esc(c.dob)}) — <span class="area-pill">${esc(c.area)}</span>, ${esc(c.w)}<br>Mã BHXH: ${esc(c.bhxh || "—")} · CCCD: ${esc(c.c || "—")} · ĐC: ${esc(c.ad)}${note}</span>
         </label>`;
       });
       html += `</div>`;
@@ -803,6 +824,7 @@ function exportExcel() {
       "STT gốc": r.stt || r.i,
       "Khu vực": r.area || CUR_AREA,
       "Họ và tên người hưởng": r.n,
+      "Mã số BHXH gốc": r.bhxh,
       "Ngày sinh": r.dob,
       "Giới tính": r.sex,
       "Số CCCD gốc": r.c,
@@ -810,10 +832,12 @@ function exportExcel() {
       "Nơi cấp gốc": r.noc,
       "Số điện thoại gốc": r.ph,
       "Địa chỉ chi tiết gốc": r.ad,
+      "Tình trạng địa chỉ": r.missAd ? "Thiếu địa chỉ" : "Đầy đủ địa chỉ",
       "Phường/Xã": r.w,
       "Loại hưởng": r.t,
       "CTV phụ trách": nm(r.ctv),
       "Tình trạng xác minh": v.tt ? (v.tt + "/ " + TT[v.tt]) : "Chưa xác minh",
+      "Đính chính Mã số BHXH": adj.bhxh || "",
       "Đính chính Số CCCD": adj.cccd || "",
       "Đính chính Ngày cấp": adj.ngay || "",
       "Đính chính Nơi cấp": adj.noi || "",
@@ -834,16 +858,15 @@ function exportExcel() {
   if (typeof XLSX !== "undefined") {
     const ws = XLSX.utils.json_to_sheet(rows);
     ws["!cols"] = [
-      { wch: 8 }, { wch: 8 }, { wch: 15 }, { wch: 24 }, { wch: 12 }, { wch: 8 },
-      { wch: 15 }, { wch: 12 }, { wch: 22 }, { wch: 13 }, { wch: 32 }, { wch: 18 },
-      { wch: 18 }, { wch: 20 }, { wch: 30 }, { wch: 15 }, { wch: 12 }, { wch: 20 },
+      { wch: 8 }, { wch: 8 }, { wch: 15 }, { wch: 24 }, { wch: 14 }, { wch: 12 }, { wch: 8 },
+      { wch: 15 }, { wch: 12 }, { wch: 22 }, { wch: 13 }, { wch: 32 }, { wch: 16 }, { wch: 18 },
+      { wch: 18 }, { wch: 20 }, { wch: 30 }, { wch: 15 }, { wch: 15 }, { wch: 12 }, { wch: 20 },
       { wch: 28 }, { wch: 13 }, { wch: 13 }, { wch: 28 }, { wch: 20 }, { wch: 28 }, { wch: 36 }
     ];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "DanhSachXacMinh");
     XLSX.writeFile(wb, fileName);
   } else {
-    // Fallback CSV UTF-8 BOM nếu trình duyệt chặn CDN
     const headers = Object.keys(rows[0]);
     const csv = "\uFEFF" + [headers.join(","), ...rows.map(row => headers.map(h => `"${String(row[h] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -934,8 +957,9 @@ function pickCal(inputId, d, m, y) {
   closeAllCals();
 }
 
-/* ---------- Đối chiếu Đúng / Sai 5 trường ---------- */
+/* ---------- Đối chiếu Đúng / Sai 6 trường (Mã số BHXH đứng trên Số CCCD) ---------- */
 const CHK_FIELDS = [
+  { key: "bhxh", label: "Mã số BHXH", origKey: "bhxh", inputId: "a_b", ph: "Nhập Mã số BHXH đúng…" },
   { key: "cccd", label: "Số CCCD", origKey: "c", inputId: "a_c", ph: "Nhập số CCCD đúng…" },
   { key: "ngay", label: "Ngày cấp CCCD", origKey: "nc", inputId: "a_n", ph: "dd/mm/yyyy", isDate: true },
   { key: "noi", label: "Nơi cấp CCCD", origKey: "noc", inputId: "a_o", ph: "Nhập nơi cấp đúng…" },
@@ -1117,6 +1141,7 @@ async function save(uid) {
     return e.textContent = "Ngày xác minh phải đúng định dạng ngày/tháng/năm (vd: " + todayVN() + ")";
   }
   const adj = {
+    bhxh: CHK_STATE.bhxh === false ? g("a_b") : "",
     cccd: CHK_STATE.cccd === false ? g("a_c") : "",
     ngay: CHK_STATE.ngay === false ? g("a_n") : "",
     noi: CHK_STATE.noi === false ? g("a_o") : "",
@@ -1145,7 +1170,6 @@ async function save(uid) {
     const payload = { tt, adj, ngay: ngayXM, ht: +g("f_h"), ten: g("f_t"), gc: g("f_g") };
     await api("saveResult", r.i, payload, r.gid);
     r.v = payload;
-    // Đồng bộ cache cả khu vực lẻ và "all"
     Object.values(AREA_CACHE).forEach(c => {
       if (c && c.rows) {
         const hit = c.rows.find(x => x.uid === uid);
