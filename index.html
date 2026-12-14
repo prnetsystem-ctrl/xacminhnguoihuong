@@ -54,6 +54,9 @@ nav a.on{border-color:var(--red);font-weight:400}
 .wait-box .wait-main{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:var(--fg)}
 .wait-box .wait-sub{margin-top:6px;font-size:12.5px;font-weight:600;letter-spacing:.08em;color:var(--red);text-transform:uppercase}
 
+/* Thông báo đồng bộ tự động */
+.sync-toast{padding:9px 14px;margin-bottom:14px;border-radius:3px;background:rgba(10,122,61,.1);border:1px solid rgba(10,122,61,.35);color:var(--ok);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+
 .wrap{max-width:1280px;margin:0 auto;padding:28px 32px 80px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:1px solid var(--line);margin-bottom:24px}
 .kpi{padding:20px;border-right:1px solid var(--line)}.kpi:last-child{border:0}.kpi b{display:block;font-size:28px;font-weight:600;margin-top:4px}
@@ -189,7 +192,7 @@ const HT = {
   4: "Người hưởng điện thoại đến XM khi nhận được thư của BĐ"
 };
 
-/* Cấu hình link Web App Google Apps Script (/exec) khi chạy độc lập ngoài Apps Script */
+/* Link Web App Google Apps Script đã cấu hình sẵn */
 const API_URL = "https://script.google.com/macros/s/AKfycby5iMXMZo_ES8a6q_7GJhbEhysQ3PLsZkTbad_ykllqYpOhp1v0y2PQHMGbihtMnX17/exec";
 
 const $ = id => document.getElementById(id);
@@ -213,6 +216,49 @@ function isMissingAddress(ad) {
   const adminSeg = /^(?:(?:phường|p\.?|xã|x\.?|thị\s*trấn|tt\.?|quận|q\.?|huyện|h\.?|thành\s*phố|tp\.?|tỉnh)\s*[\wÀ-ỹ0-9.\s]*|(?:tp\.?\s*hcm|tphcm|hồ\s*chí\s*minh|ho\s*chi\s*minh))$/i;
   const remain = parts.filter(p => !adminSeg.test(p));
   return remain.length === 0;
+}
+
+/* ---------- Bộ nhớ đệm bền vững IndexedDB (giúp F5 mở ngay lập tức <50ms) ---------- */
+const IDB_NAME = "bhxh_xm_db_v1";
+function idbOpen() {
+  return new Promise(resolve => {
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains("kv")) req.result.createObjectStore("kv");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (e) { resolve(null); }
+  });
+}
+async function idbGet(key) {
+  const db = await idbOpen();
+  if (!db) return null;
+  return new Promise(resolve => {
+    try {
+      const tx = db.transaction("kv", "readonly");
+      const req = tx.objectStore("kv").get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    } catch (e) { resolve(null); }
+  });
+}
+async function idbSet(key, val) {
+  const db = await idbOpen();
+  if (!db) return;
+  try {
+    const tx = db.transaction("kv", "readwrite");
+    tx.objectStore("kv").put(val, key);
+  } catch (e) {}
+}
+async function idbClear() {
+  const db = await idbOpen();
+  if (!db) return;
+  try {
+    const tx = db.transaction("kv", "readwrite");
+    tx.objectStore("kv").clear();
+  } catch (e) {}
 }
 
 /* Đường chỉ mảnh 2px sát mép trên cùng */
@@ -242,6 +288,7 @@ function setLoginMsg(type, text, sub) {
 
 let U = [], R = [], AREAS = [...DEFAULT_AREAS], CUR_GID = DEFAULT_GID, CUR_AREA = "Tất cả (03 khu vực)", TOKEN = "";
 let me = null, tab = "", sel = new Set(), pre = "", vis = [];
+let CLIENT_DATA_VER = "", LAST_PICKED_CTV = "", SYNC_TIMER = null, SYNC_NOTICE = "";
 const AREA_CACHE = {};
 
 const cur = () => me;
@@ -257,7 +304,6 @@ const bars = (rows, fmt, red) => {
   const m = Math.max(1, ...rows.map(r => r[1]));
   return rows.map(r => `<div class="bar"><span>${r[0]}</span><i class="${red ? "r" : ""}" style="width:${r[1] / m * 100}%"></i><span>${fmt(r)}</span></div>`).join("");
 };
-/* Hỗ trợ màu chữ cho thẻ KPI: k[2] = 'c' (xanh lá) hoặc 'r' (đỏ) */
 const kp = a => `<div class="kpis">${a.map(k => `<div class="kpi"><span class="lbl">${k[0]}</span><b class="${k[2] || ""}">${k[1]}</b></div>`).join("")}</div>`;
 const pc = (d, t) => t ? Math.round(d / t * 100) + "%" : "0%";
 const cleanErr = e => String((e && e.message) || e).replace(/^(Error|Exception):\s*/, "").replace(/^PHIEN_HET_HAN:\s*/, "");
@@ -326,6 +372,46 @@ async function api(fn, ...a) {
 
 const warn = e => { $("main").insertAdjacentHTML("afterbegin", `<p class="sx">${esc(cleanErr(e))}</p>`); };
 
+function saveSessionMeta() {
+  try {
+    sessionStorage.setItem("tk", JSON.stringify({ t: TOKEN, m: me, gid: CUR_GID, ver: CLIENT_DATA_VER }));
+  } catch (x) {}
+}
+
+async function saveToLocalCache() {
+  if (!me || !me.u) return;
+  await idbSet("cache_" + me.u, {
+    ver: CLIENT_DATA_VER,
+    areas: AREAS,
+    users: U,
+    cacheMap: AREA_CACHE
+  });
+}
+
+function applyDataset(d, gidKey) {
+  const rows = unpackRows(d);
+  R = rows;
+  if (d.users) U = d.users;
+  if (d.areas && d.areas.length) AREAS = d.areas;
+  if (d.dataVer) CLIENT_DATA_VER = String(d.dataVer);
+  if (d.meName && me && me.n !== d.meName) {
+    me.n = d.meName;
+  }
+  saveSessionMeta();
+
+  const k = String(gidKey || CUR_GID);
+  AREA_CACHE[k] = { rows: R, users: d.users || U };
+  if (k === "all") {
+    AREAS.forEach(a => {
+      AREA_CACHE[String(a.gid)] = {
+        rows: R.filter(x => String(x.gid) === String(a.gid)),
+        users: d.users || U
+      };
+    });
+  }
+  saveToLocalCache();
+}
+
 function renderAreaSelect() {
   const el = $("areaSel");
   if (!el) return;
@@ -341,16 +427,54 @@ async function switchArea(gid) {
     const found = AREAS.find(a => String(a.gid) === String(CUR_GID));
     if (found) CUR_AREA = found.name;
   }
+  saveSessionMeta();
   sel.clear();
   $("dr").classList.remove("o");
-  if (AREA_CACHE[CUR_GID]) {
-    R = AREA_CACHE[CUR_GID].rows;
-    if (AREA_CACHE[CUR_GID].users) U = AREA_CACHE[CUR_GID].users;
+  if (AREA_CACHE[String(CUR_GID)]) {
+    R = AREA_CACHE[String(CUR_GID)].rows;
+    if (AREA_CACHE[String(CUR_GID)].users) U = AREA_CACHE[String(CUR_GID)].users;
     renderAreaSelect();
     render();
   } else {
     $("main").innerHTML = waitHtml("Đang tải dữ liệu " + CUR_AREA + "…");
     await reload(0, false);
+  }
+}
+
+/* Tải ngầm song song 3 khu vực cho Admin ngay sau khi đăng nhập */
+async function prefetchAdminAllAreas(areasList) {
+  if (!me || me.role !== "admin" || !areasList || !areasList.length) return;
+  showBar();
+  try {
+    const results = await Promise.all(
+      areasList.map(a => api("getData", a.gid, false).then(d => ({ gid: String(a.gid), data: d })))
+    );
+    let merged = [];
+    let latestUsers = U;
+    let latestVer = CLIENT_DATA_VER;
+    results.forEach(item => {
+      const unpacked = unpackRows(item.data);
+      if (item.data.users) latestUsers = item.data.users;
+      if (item.data.dataVer) latestVer = String(item.data.dataVer);
+      AREA_CACHE[item.gid] = { rows: unpacked, users: latestUsers };
+      merged = merged.concat(unpacked);
+    });
+    U = latestUsers;
+    CLIENT_DATA_VER = latestVer;
+    AREA_CACHE["all"] = { rows: merged, users: latestUsers };
+    saveSessionMeta();
+    await saveToLocalCache();
+    if (String(CUR_GID) === "all") {
+      R = merged;
+    } else if (AREA_CACHE[String(CUR_GID)]) {
+      R = AREA_CACHE[String(CUR_GID)].rows;
+    }
+    render();
+  } catch (e) {
+    // Fallback nếu mạng yếu: tải tuần tự
+    await reload(1, false);
+  } finally {
+    hideBar();
   }
 }
 
@@ -362,16 +486,28 @@ async function login() {
 
   btn.disabled = true;
   btn.innerHTML = '<span class="spin"></span><span>Đang đăng nhập…</span>';
-  setLoginMsg("info", "Đang xác thực tài khoản trên máy chủ…", "XIN VUI LÒNG ĐỢI TRONG VÀI GIÂY");
+  setLoginMsg("info", "Đang đăng nhập & tải sẵn dữ liệu…", "XIN VUI LÒNG ĐỢI TRONG VÀI GIÂY");
   showBar();
   try {
     const r = await call("login", u, p);
     TOKEN = r.token;
     me = { role: r.role, u: r.u, n: r.n };
-    try { sessionStorage.setItem("tk", JSON.stringify({ t: TOKEN, m: me, gid: CUR_GID })); } catch (x) {}
+    if (r.dataVer) CLIENT_DATA_VER = String(r.dataVer);
+    if (r.areas) AREAS = r.areas;
+    if (r.users) U = r.users;
+    saveSessionMeta();
     $("lp").value = "";
     setLoginMsg("", "");
-    await enter();
+
+    // Nếu là CTV: dữ liệu đã được trả kèm ngay trong login() -> hiển thị tức thì!
+    if (r.initData) {
+      applyDataset(r.initData, "all");
+      await enter(true);
+      return;
+    }
+
+    // Nếu là Admin: mở giao diện ngay và tải ngầm song song 3 khu vực vào bộ nhớ tạm
+    await enter(false, r.areas || AREAS);
   } catch (x) {
     setLoginMsg("err", cleanErr(x));
   } finally {
@@ -381,58 +517,115 @@ async function login() {
   }
 }
 
-async function enter() {
+async function enter(alreadyLoaded, areasForPrefetch) {
   tab = me.role === "admin" ? "ov" : "my";
   $("login").hidden = true;
   $("app").hidden = false;
   renderAreaSelect();
+  startAutoSync();
+
+  if (alreadyLoaded) {
+    render();
+    return;
+  }
+
+  // Thử nạp từ bộ nhớ tạm IndexedDB trước để hiển thị ngay lập tức khi F5
+  const cachedLocal = await idbGet("cache_" + me.u);
+  if (cachedLocal && cachedLocal.cacheMap && cachedLocal.cacheMap[String(CUR_GID)]) {
+    if (cachedLocal.areas) AREAS = cachedLocal.areas;
+    if (cachedLocal.users) U = cachedLocal.users;
+    Object.assign(AREA_CACHE, cachedLocal.cacheMap);
+    R = AREA_CACHE[String(CUR_GID)].rows || [];
+    renderAreaSelect();
+    render();
+    // Kiểm tra ngầm xem máy chủ có dữ liệu mới hơn không
+    runSyncCheck(true);
+    return;
+  }
+
   const waitLabel = me.role === "ctv"
     ? `Đang tải danh sách hồ sơ được giao cho ${cur().n}…`
-    : `Đang tải dữ liệu ${CUR_AREA}…`;
+    : `Đang tải ngầm dữ liệu ${CUR_AREA} vào bộ nhớ tạm…`;
   $("main").innerHTML = waitHtml(waitLabel);
   $("nav").innerHTML = "";
-  await reload(1, false);
+
+  if (me.role === "admin" && areasForPrefetch && areasForPrefetch.length) {
+    await prefetchAdminAllAreas(areasForPrefetch);
+  } else {
+    await reload(1, false);
+  }
 }
 
 /* bypassCache = true khi bấm nút "↻ Làm mới" để đọc trực tiếp từ Sheet */
-async function reload(first, bypassCache) {
-  if (!bypassCache && AREA_CACHE[CUR_GID]) {
-    R = AREA_CACHE[CUR_GID].rows;
-    if (AREA_CACHE[CUR_GID].users) U = AREA_CACHE[CUR_GID].users;
+async function reload(first, bypassCache, isAutoSync) {
+  if (!bypassCache && !isAutoSync && AREA_CACHE[String(CUR_GID)]) {
+    R = AREA_CACHE[String(CUR_GID)].rows;
+    if (AREA_CACHE[String(CUR_GID)].users) U = AREA_CACHE[String(CUR_GID)].users;
     render();
     return;
   }
   showBar();
   try {
+    const prevCount = R.length;
     const d = await api("getData", CUR_GID, !!bypassCache);
-    const rows = unpackRows(d);
-    R = rows;
-    if (d.users) U = d.users;
-    if (d.areas && d.areas.length) AREAS = d.areas;
-    if (d.activeGid) CUR_GID = d.activeGid;
-    if (d.activeArea) CUR_AREA = d.activeArea;
-    AREA_CACHE[CUR_GID] = { rows: R, users: d.users };
-    if (String(CUR_GID) === "all") {
-      AREAS.forEach(a => {
-        AREA_CACHE[a.gid] = {
-          rows: R.filter(x => String(x.gid) === String(a.gid)),
-          users: d.users
-        };
-      });
+    applyDataset(d, CUR_GID);
+
+    if (isAutoSync && me && me.role === "ctv") {
+      const diff = R.length - prevCount;
+      if (diff > 0) {
+        SYNC_NOTICE = `Đã tự động đồng bộ +${diff} hồ sơ mới được phân công cho bạn!`;
+      } else {
+        SYNC_NOTICE = `Dữ liệu đã được tự động đồng bộ mới nhất.`;
+      }
     }
     renderAreaSelect();
     render();
   } catch (e) {
-    if (!first) warn(e);
+    if (!first && !isAutoSync) warn(e);
   } finally {
     hideBar();
   }
 }
 
+/* ---------- Tự động kiểm tra & đồng bộ ngầm mỗi 12 giây (CTV nhận hồ sơ ngay không cần F5/đăng xuất) ---------- */
+async function runSyncCheck(forceReloadIfUnknown) {
+  if (!TOKEN || !me) return;
+  try {
+    const st = await api("checkSync", CLIENT_DATA_VER);
+    if (st && st.meName && me.n !== st.meName) {
+      me.n = st.meName;
+      saveSessionMeta();
+      const whoEl = $("who");
+      if (whoEl) whoEl.textContent = (me.role === "admin" ? "Admin: " : "CTV: ") + me.n;
+    }
+    if (st && (st.changed || (forceReloadIfUnknown && !CLIENT_DATA_VER))) {
+      // Không làm gián đoạn nếu người dùng đang mở khung nhập xác minh
+      if ($("dr") && $("dr").classList.contains("o")) {
+        CLIENT_DATA_VER = String(st.ver || "");
+        saveSessionMeta();
+        return;
+      }
+      await reload(0, false, true);
+    }
+  } catch (e) {}
+}
+
+function startAutoSync() {
+  stopAutoSync();
+  SYNC_TIMER = setInterval(() => runSyncCheck(false), 12000);
+}
+function stopAutoSync() {
+  if (SYNC_TIMER) { clearInterval(SYNC_TIMER); SYNC_TIMER = null; }
+}
+window.addEventListener("focus", () => { if (TOKEN && me) runSyncCheck(false); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && TOKEN && me) runSyncCheck(false); });
+
 function logout(msg, silent) {
+  stopAutoSync();
   if (TOKEN && !silent && (hasGAS() || getApiUrl())) call("logout", TOKEN).catch(() => {});
-  TOKEN = ""; me = null; R = []; U = []; sel.clear();
+  TOKEN = ""; me = null; R = []; U = []; sel.clear(); SYNC_NOTICE = ""; CLIENT_DATA_VER = "";
   Object.keys(AREA_CACHE).forEach(k => delete AREA_CACHE[k]);
+  idbClear();
   try { sessionStorage.removeItem("tk"); } catch (x) {}
   $("dr").classList.remove("o");
   $("app").hidden = true;
@@ -447,7 +640,10 @@ function go(t, p) { tab = t; pre = p || ""; render(); }
 function render() {
   $("nav").innerHTML = (me.role === "admin" ? AT : CT).map(t => `<a href="#" class="${t[0] == tab ? "on" : ""}" onclick="go('${t[0]}');return false">${t[1]}</a>`).join("");
   $("who").textContent = (me.role === "admin" ? "Admin: " : "CTV: ") + cur().n;
-  $("main").innerHTML = ({ ov, ls, us, my: ls, rs: ls })[tab]();
+  const noticeHtml = SYNC_NOTICE
+    ? `<div class="sync-toast"><span>✓ ${esc(SYNC_NOTICE)}</span><button type="button" class="tg" style="padding:3px 8px;font-size:11px" onclick="SYNC_NOTICE='';this.parentElement.remove()">Đóng</button></div>`
+    : "";
+  $("main").innerHTML = noticeHtml + ({ ov, ls, us, my: ls, rs: ls })[tab]();
   if ($("tb")) fillTable();
 }
 
@@ -491,6 +687,7 @@ function ls() {
     : [["Được giao (" + CUR_AREA + ")", b.length], ["Đã xác minh", d, "c"], ["Chưa xác minh", b.length - d, "r"], ["Hoàn thành", pc(d, b.length)]]
   );
   const prog = !rs && !adm ? `<div class="prog" style="height:10px;margin:-10px 0 22px"><i style="width:${b.length ? d / b.length * 100 : 0}%"></i></div>` : "";
+  const activeCtvs = U.filter(u => !u.lock);
   return areaBanner() + head + prog + `<h2>${rs ? "Kết quả xác minh của tôi" : adm ? "Danh sách người hưởng — " + esc(CUR_AREA) : "Danh sách được giao — " + esc(CUR_AREA)}</h2>
 <div class="tools">
   <input type="search" id="q" placeholder="Tìm họ tên, mã BHXH, CCCD, địa chỉ, SĐT…" oninput="fillTable()">
@@ -505,7 +702,11 @@ function ls() {
   <button type="button" class="cta green" style="padding:8px 14px;font-size:12.5px" onclick="exportExcel()" title="Xuất danh sách hiện tại ra file Excel">Xuất Excel</button>
 </div>
 ${adm ? `<div class="tools" style="background:var(--soft);padding:10px 12px;border:1px solid var(--line);border-radius:3px">
-  <select id="as">${U.filter(u => !u.lock).map(u => `<option value="${u.u}">${esc(u.n)} (${esc(u.u)})</option>`).join("")}</select>
+  <label for="as" style="font-size:12.5px;font-weight:500;color:var(--fg);white-space:nowrap">Chọn CTV:</label>
+  <select id="as" onchange="LAST_PICKED_CTV=this.value">
+    <option value=""${!LAST_PICKED_CTV ? " selected" : ""}>-- Chọn CTV --</option>
+    ${activeCtvs.map(u => `<option value="${u.u}"${LAST_PICKED_CTV === u.u ? " selected" : ""}>${esc(u.n)} (${esc(u.u)})</option>`).join("")}
+  </select>
   <button class="cta" onclick="assign()">Giao đã chọn</button>
   <button type="button" class="cta blue" onclick="openBulkAssign()" title="Dán danh sách STT, tên hoặc CCCD để đối chiếu và giao hàng loạt">Giao nhanh theo danh sách</button>
   <div style="display:inline-flex;align-items:center;gap:4px">
@@ -546,25 +747,61 @@ function pickUnassignedN() {
     }
   }
   fillTable();
-  if ($("am")) $("am").textContent = added ? `Đã chọn thêm ${added} hồ sơ chưa giao` : "Không còn hồ sơ chưa giao trong bộ lọc này";
+  if ($("am")) {
+    $("am").className = "ok";
+    $("am").textContent = added ? `Đã chọn thêm ${added} hồ sơ chưa giao` : "Không còn hồ sơ chưa giao trong bộ lọc này";
+  }
 }
 
 async function assign() {
-  if (!sel.size) return $("am").textContent = "Hãy chọn ít nhất 1 hồ sơ";
-  const u = $("as").value;
+  const u = $("as") ? $("as").value : "";
+  if (!u) {
+    $("am").className = "sx";
+    $("am").textContent = "Vui lòng chọn CTV ở danh sách bên cạnh trước khi giao";
+    if ($("as")) $("as").focus();
+    return;
+  }
+  if (!sel.size) {
+    $("am").className = "sx";
+    $("am").textContent = "Hãy chọn ít nhất 1 hồ sơ";
+    return;
+  }
   const items = [...sel].map(uid => {
     const r = R.find(x => x.uid === uid);
     return r ? { gid: r.gid, id: r.i } : null;
   }).filter(Boolean);
+  $("am").className = "ok";
   $("am").textContent = "Đang giao…";
   showBar();
   try {
     const res = await api("assignBatch", items, u, false);
+    // Cập nhật tức thì trên bộ nhớ tạm + IndexedDB và thông báo cho CTV tự động đồng bộ
+    const uidSet = new Set([...sel]);
+    Object.values(AREA_CACHE).forEach(c => {
+      if (c && c.rows) {
+        c.rows.forEach(row => {
+          if (uidSet.has(row.uid)) {
+            if (row.ctv !== u) row.v = null;
+            row.ctv = u;
+          }
+        });
+      }
+    });
+    R.forEach(row => {
+      if (uidSet.has(row.uid)) {
+        if (row.ctv !== u) row.v = null;
+        row.ctv = u;
+      }
+    });
     sel.clear();
-    await reload(0, false);
-    $("am").textContent = `Đã giao ${res.assigned} hồ sơ cho ${nm(u)}`;
-  } catch (e) { $("am").textContent = cleanErr(e); }
-  finally { hideBar(); }
+    await saveToLocalCache();
+    render();
+    $("am").className = "ok";
+    $("am").textContent = `Đã giao ${res.assigned} hồ sơ cho ${nm(u)} (bên CTV sẽ tự động đồng bộ)`;
+  } catch (e) {
+    $("am").className = "sx";
+    $("am").textContent = cleanErr(e);
+  } finally { hideBar(); }
 }
 
 /* ---------- Giao nhanh theo STT, Dải STT hoặc Danh sách ---------- */
@@ -577,7 +814,7 @@ let BULK_ASSIGNED = [];
 let BULK_MISSING = [];
 
 function openBulkAssign() {
-  const ctvOpts = U.filter(u => !u.lock).map(u => `<option value="${u.u}">${esc(u.n)} (${esc(u.u)})</option>`).join("");
+  const ctvOpts = `<option value="">-- Chọn CTV --</option>` + U.filter(u => !u.lock).map(u => `<option value="${u.u}"${LAST_PICKED_CTV === u.u ? " selected" : ""}>${esc(u.n)} (${esc(u.u)})</option>`).join("");
   const scopeOpts = [
     ...AREAS.map(a => `<option value="${a.gid}" ${String(CUR_GID) === String(a.gid) ? "selected" : ""}>Khu vực: ${esc(a.name)}</option>`),
     `<option value="all" ${String(CUR_GID) === "all" ? "selected" : ""}>Tất cả (03 khu vực)</option>`
@@ -589,7 +826,7 @@ function openBulkAssign() {
 <p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Hỗ trợ giao theo <strong>Số thứ tự (STT)</strong> trong file dữ liệu gốc (số lẻ, danh sách STT hoặc khoảng <code>1-100</code>), <strong>cột STT + Họ tên</strong> copy từ Google Sheet, <strong>Mã số BHXH</strong> hoặc <strong>Số CCCD</strong>.</p>
 
 <label>1. Chọn Cộng tác viên nhận hồ sơ
-  <select id="bk_ctv">${ctvOpts}</select>
+  <select id="bk_ctv" onchange="LAST_PICKED_CTV=this.value">${ctvOpts}</select>
 </label>
 <label>2. Chọn Khu vực dữ liệu gốc (khuyên chọn đúng 1 khu vực nếu giao theo STT)
   <select id="bk_scope" onchange="if($('bk_text').value.trim())analyzeBulkList()">${scopeOpts}</select>
@@ -689,7 +926,7 @@ function parseBulkTokens(raw) {
 
 function getScopePool(scope) {
   if (scope === "all") return AREA_CACHE["all"] ? AREA_CACHE["all"].rows : R;
-  if (AREA_CACHE[scope]) return AREA_CACHE[scope].rows;
+  if (AREA_CACHE[String(scope)]) return AREA_CACHE[String(scope)].rows;
   return R.filter(r => String(r.gid) === String(scope));
 }
 
@@ -810,6 +1047,11 @@ function analyzeBulkList() {
 async function executeBulkAssign() {
   const ctv = $("bk_ctv").value;
   const errEl = $("bk_err");
+  if (!ctv) {
+    errEl.textContent = "Vui lòng chọn Cộng tác viên nhận hồ sơ ở mục 1.";
+    $("bk_ctv").focus();
+    return;
+  }
   const dupPicked = Array.from(document.querySelectorAll(".bk-dup-chk:checked")).map(el => el.value);
   const allUids = [...new Set([...BULK_UNIQUE.map(x => x.row.uid), ...dupPicked])];
 
@@ -830,9 +1072,22 @@ async function executeBulkAssign() {
   showBar();
   try {
     const res = await api("assignBatch", items, ctv, true);
+    const uidSet = new Set(allUids);
+    Object.values(AREA_CACHE).forEach(c => {
+      if (c && c.rows) {
+        c.rows.forEach(row => {
+          if (uidSet.has(row.uid) && !row.ctv) row.ctv = ctv;
+        });
+      }
+    });
+    R.forEach(row => {
+      if (uidSet.has(row.uid) && !row.ctv) row.ctv = ctv;
+    });
+    await saveToLocalCache();
     $("dr").classList.remove("o");
-    await reload(0, false);
+    render();
     if ($("am")) {
+      $("am").className = "ok";
       $("am").textContent = `Đã giao ${res.assigned} hồ sơ cho ${nm(ctv)}` + (res.skipped ? ` (bỏ qua ${res.skipped} hồ sơ đã có người nhận)` : "");
     }
   } catch (e) {
@@ -956,6 +1211,13 @@ async function saveEditU(u) {
     await api("updateUser", { u, n, ph });
     const hit = U.find(x => x.u === u);
     if (hit) { hit.n = n; hit.ph = ph; }
+    Object.values(AREA_CACHE).forEach(c => {
+      if (c && c.users) {
+        const uh = c.users.find(x => x.u === u);
+        if (uh) { uh.n = n; uh.ph = ph; }
+      }
+    });
+    await saveToLocalCache();
     $("dr").classList.remove("o");
     render();
   } catch (x) {
@@ -1109,6 +1371,7 @@ async function handleUpload(uid, inputEl) {
       r.files = res.allLinks ? res.allLinks.split("\n").filter(Boolean) : [...(r.files || []), res.url];
       renderFileList(uid);
     }
+    await saveToLocalCache();
     st.className = "ok";
     st.textContent = "Đã đồng bộ thành công lên Drive (Thư mục: " + r.area + " / " + (r.ctv || me.u) + ")";
     inputEl.value = "";
@@ -1252,6 +1515,7 @@ async function save(uid) {
         if (hit) hit.v = payload;
       }
     });
+    await saveToLocalCache();
     $("dr").classList.remove("o");
     render();
   } catch (x) {
@@ -1275,7 +1539,8 @@ try {
   if (z && z.t && (hasGAS() || getApiUrl())) {
     TOKEN = z.t; me = z.m;
     if (z.gid) CUR_GID = z.gid;
-    enter();
+    if (z.ver) CLIENT_DATA_VER = z.ver;
+    enter(false);
   }
 } catch (e) {}
 </script>
