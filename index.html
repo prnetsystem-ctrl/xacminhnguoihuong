@@ -501,7 +501,7 @@ async function assign() {
   finally { hideBar(); }
 }
 
-/* ---------- Giao nhanh theo danh sách dài (Paste từ Excel / Zalo / Word) ---------- */
+/* ---------- Giao nhanh theo STT, Dải STT hoặc Danh sách từ Google Sheet / Excel ---------- */
 const normText = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/\s+/g, " ").trim();
 const normExact = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -512,119 +512,222 @@ let BULK_MISSING = [];
 
 function openBulkAssign() {
   const ctvOpts = U.filter(u => !u.lock).map(u => `<option value="${u.u}">${esc(u.n)} (${esc(u.u)})</option>`).join("");
+  const scopeOpts = [
+    ...AREAS.map(a => `<option value="${a.gid}" ${String(CUR_GID) === String(a.gid) ? "selected" : ""}>Khu vực: ${esc(a.name)}</option>`),
+    `<option value="all" ${String(CUR_GID) === "all" ? "selected" : ""}>Tất cả (03 khu vực)</option>`
+  ].join("");
+
   $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
 <span class="lbl">Phân công hàng loạt thông minh</span>
-<h3>Giao nhanh theo danh sách</h3>
-<p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Dán danh sách <strong>Họ và tên</strong>, <strong>Số CCCD</strong> hoặc <strong>STT</strong> (mỗi người 1 dòng) từ Excel/Zalo. Hệ thống tự động đối chiếu, phát hiện trùng tên, bỏ qua người đã giao và báo rõ người không tìm thấy.</p>
+<h3>Giao nhanh theo STT / Danh sách</h3>
+<p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Hỗ trợ giao theo <strong>Số thứ tự (STT)</strong> trong file dữ liệu gốc (số lẻ, danh sách STT hoặc khoảng <code>1-100</code>), <strong>cột STT + Họ tên</strong> copy từ Google Sheet, hoặc <strong>Số CCCD</strong>.</p>
 
 <label>1. Chọn Cộng tác viên nhận hồ sơ
   <select id="bk_ctv">${ctvOpts}</select>
 </label>
-<label>2. Phạm vi đối chiếu dữ liệu
-  <select id="bk_scope">
-    <option value="cur">Khu vực đang chọn (${esc(CUR_AREA)})</option>
-    <option value="all" ${String(CUR_GID) === "all" ? "selected" : ""}>Toàn bộ 03 khu vực</option>
-  </select>
+<label>2. Chọn Khu vực dữ liệu gốc (khuyên chọn đúng 1 khu vực nếu giao theo STT)
+  <select id="bk_scope" onchange="if($('bk_text').value.trim())analyzeBulkList()">${scopeOpts}</select>
 </label>
-<label>3. Dán danh sách người cần xác minh (mỗi người 1 dòng)
-  <textarea id="bk_text" style="min-height:140px" placeholder="Ví dụ:
-Nguyễn Văn An
-Trần Thị Bình
-079055001234
-Lê Văn Cường"></textarea>
+<label>3. Chọn nhanh theo khoảng STT (Từ số → Đến số)
+  <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
+    <input type="number" id="bk_from" min="1" placeholder="Từ STT (vd: 1)" style="min-width:0;flex:1">
+    <span>→</span>
+    <input type="number" id="bk_to" min="1" placeholder="Đến STT (vd: 100)" style="min-width:0;flex:1">
+    <button type="button" class="tg" style="border-color:var(--red);color:var(--red)" onclick="appendSttRange()">+ Thêm dãy</button>
+  </div>
+</label>
+<label>4. Hoặc dán danh sách STT / Họ tên / CCCD từ Google Sheet
+  <textarea id="bk_text" style="min-height:130px" placeholder="Ví dụ cách nhập:
+1-50
+102, 105, 118
+205
+206	Nguyễn Văn An
+079055001234"></textarea>
 </label>
 <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
   <button type="button" class="cta dark" onclick="analyzeBulkList()">🔍 Đối chiếu &amp; Kiểm tra trùng/sót</button>
-  <button type="button" class="tg" onclick="$('bk_text').value='';$('bk_res').innerHTML=''">Xóa danh sách</button>
+  <button type="button" class="tg" onclick="$('bk_text').value='';$('bk_from').value='';$('bk_to').value='';$('bk_res').innerHTML=''">Xóa danh sách</button>
 </div>
 <div id="bk_res"></div>`;
   $("dr").classList.add("o");
 }
 
+function appendSttRange() {
+  const a = parseInt($("bk_from").value, 10);
+  const b = parseInt($("bk_to").value, 10);
+  if (!a || a < 1) { alert("Vui lòng nhập 'Từ STT' hợp lệ."); return; }
+  const token = (b && b >= a) ? `${a}-${b}` : `${a}`;
+  const curTxt = $("bk_text").value.trim();
+  $("bk_text").value = curTxt ? (curTxt + "\n" + token) : token;
+  $("bk_from").value = "";
+  $("bk_to").value = "";
+  analyzeBulkList();
+}
+
+/* Tách các dòng nhập vào thành danh sách token chuẩn: dải STT, STT lẻ, cặp STT+Tên, CCCD hoặc Họ tên */
+function parseBulkTokens(raw) {
+  const tokens = [];
+  const rawLines = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+
+  rawLines.forEach(line => {
+    // Dải STT: "1-50", "100 - 250", "1..50", "1 đến 50"
+    const mRange = line.match(/^(\d{1,5})\s*(?:-|–|—|\.\.|đến|den|to)\s*(\d{1,5})$/i);
+    if (mRange) {
+      const start = +mRange[1], end = +mRange[2];
+      if (end >= start && (end - start) <= 5000) {
+        for (let k = start; k <= end; k++) {
+          tokens.push({ type: "stt", stt: String(k), label: "STT " + k, key: "stt:" + k });
+        }
+        return;
+      }
+    }
+
+    // Nhiều STT trên 1 dòng ngăn cách bởi dấu phẩy, chấm phẩy hoặc khoảng trắng: "1, 5, 12, 88"
+    if (/^[\d\s,;]+$/.test(line) && /[\s,;]/.test(line)) {
+      line.split(/[\s,;]+/).filter(Boolean).forEach(numStr => {
+        const cleanNum = String(parseInt(numStr, 10));
+        if (cleanNum.length <= 5) {
+          tokens.push({ type: "stt", stt: cleanNum, label: "STT " + cleanNum, key: "stt:" + cleanNum });
+        } else {
+          tokens.push({ type: "cccd", cccd: numStr, label: numStr, key: "cccd:" + numStr });
+        }
+      });
+      return;
+    }
+
+    // Dòng có cả STT và Họ tên (copy 2 cột từ Google Sheet/Excel): "105\tNguyễn Văn An" hoặc "105. Nguyễn Văn An"
+    const mSttName = line.match(/^(\d{1,5})[\s\t\.\-\)]+([^\d].+)$/);
+    if (mSttName) {
+      const sttStr = String(parseInt(mSttName[1], 10));
+      const nameStr = mSttName[2].trim();
+      tokens.push({
+        type: "stt_name",
+        stt: sttStr,
+        name: nameStr,
+        label: `STT ${sttStr} - ${nameStr}`,
+        key: `stt_name:${sttStr}:${normText(nameStr)}`
+      });
+      return;
+    }
+
+    // Chỉ có 1 dãy số: 1-5 chữ số là STT, 6-12 chữ số là CCCD
+    if (/^\d+$/.test(line)) {
+      if (line.length <= 5) {
+        const sttStr = String(parseInt(line, 10));
+        tokens.push({ type: "stt", stt: sttStr, label: "STT " + sttStr, key: "stt:" + sttStr });
+      } else {
+        tokens.push({ type: "cccd", cccd: line, label: line, key: "cccd:" + line });
+      }
+      return;
+    }
+
+    // Họ tên thông thường
+    tokens.push({ type: "name", name: line, label: line, key: "name:" + normText(line) });
+  });
+
+  return tokens;
+}
+
+function getScopePool(scope) {
+  if (scope === "all") {
+    return AREA_CACHE["all"] ? AREA_CACHE["all"].rows : R;
+  }
+  if (AREA_CACHE[scope]) return AREA_CACHE[scope].rows;
+  return R.filter(r => String(r.gid) === String(scope));
+}
+
 function analyzeBulkList() {
   const raw = $("bk_text").value || "";
-  const lines = raw.split(/\r?\n/).map(x => x.replace(/^\d+[\.\)\-\s]+/, "").trim()).filter(Boolean);
+  const allTokens = parseBulkTokens(raw);
   const resBox = $("bk_res");
-  if (!lines.length) {
-    resBox.innerHTML = `<p class="sx" style="margin-top:10px">Vui lòng dán ít nhất 1 dòng họ tên hoặc số CCCD.</p>`;
+  if (!allTokens.length) {
+    resBox.innerHTML = `<p class="sx" style="margin-top:10px">Vui lòng nhập hoặc dán ít nhất 1 STT, dải STT (vd: 1-50), họ tên hoặc số CCCD.</p>`;
     return;
   }
 
-  // Khử trùng lặp ngay trên danh sách đầu vào nhưng vẫn đếm số dòng trùng
-  const uniqueLines = [];
+  // Khử trùng lặp ngay trên đầu vào
+  const uniqueTokens = [];
   const seenInput = new Set();
   let dupInputCount = 0;
-  lines.forEach(line => {
-    const key = normText(line);
-    if (seenInput.has(key)) { dupInputCount++; return; }
-    seenInput.add(key);
-    uniqueLines.push(line);
+  allTokens.forEach(tk => {
+    if (seenInput.has(tk.key)) { dupInputCount++; return; }
+    seenInput.add(tk.key);
+    uniqueTokens.push(tk);
   });
 
   const scope = $("bk_scope").value;
-  const pool = (scope === "all" && AREA_CACHE["all"]) ? AREA_CACHE["all"].rows : R;
+  const pool = getScopePool(scope);
 
   BULK_UNIQUE = [];
   BULK_DUP = [];
   BULK_ASSIGNED = [];
   BULK_MISSING = [];
 
-  uniqueLines.forEach((query, idx) => {
-    const qExact = normExact(query);
-    const qNorm = normText(query);
-    const isDigits = /^\d{6,12}$/.test(qExact);
-
-    let matches = pool.filter(r => {
-      if (isDigits) return String(r.c || "").includes(qExact);
-      return normExact(r.n) === qExact;
-    });
-    if (!matches.length && !isDigits) {
-      matches = pool.filter(r => normText(r.n) === qNorm);
+  uniqueTokens.forEach((tk, idx) => {
+    let matches = [];
+    if (tk.type === "stt") {
+      matches = pool.filter(r => String(r.stt).trim() === tk.stt);
+    } else if (tk.type === "stt_name") {
+      const qNorm = normText(tk.name);
+      // Ưu tiên khớp đồng thời cả STT + Họ tên
+      matches = pool.filter(r => String(r.stt).trim() === tk.stt && normText(r.n) === qNorm);
+      if (!matches.length) matches = pool.filter(r => String(r.stt).trim() === tk.stt);
+    } else if (tk.type === "cccd") {
+      matches = pool.filter(r => String(r.c || "").includes(tk.cccd));
+    } else {
+      const qExact = normExact(tk.name);
+      const qNorm = normText(tk.name);
+      matches = pool.filter(r => normExact(r.n) === qExact);
+      if (!matches.length) matches = pool.filter(r => normText(r.n) === qNorm);
     }
 
     if (matches.length === 0) {
-      BULK_MISSING.push(query);
+      BULK_MISSING.push(tk.label);
     } else if (matches.length === 1) {
       const m = matches[0];
-      if (m.ctv) BULK_ASSIGNED.push({ query, row: m });
-      else BULK_UNIQUE.push({ query, row: m });
+      if (m.ctv) BULK_ASSIGNED.push({ query: tk.label, row: m });
+      else BULK_UNIQUE.push({ query: tk.label, row: m });
     } else {
-      BULK_DUP.push({ idx, query, candidates: matches });
+      BULK_DUP.push({ idx, query: tk.label, candidates: matches });
     }
   });
 
   let html = `<div class="bulk-box">
-    <div><strong>Kết quả đối chiếu ${lines.length} dòng nhập vào:</strong></div>
+    <div><strong>Kết quả đối chiếu ${allTokens.length} mục nhập vào:</strong></div>
     <div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12.5px">
       <div class="c">✅ Khớp duy nhất (chưa giao): <b>${BULK_UNIQUE.length}</b></div>
-      <div class="b">⚠️ Trùng tên (cần chọn): <b>${BULK_DUP.length}</b></div>
+      <div class="b">⚠️ Trùng STT/Tên (cần chọn): <b>${BULK_DUP.length}</b></div>
       <div style="color:var(--mut)">🔒 Đã giao CTV khác: <b>${BULK_ASSIGNED.length}</b></div>
       <div class="r">❌ Không tìm thấy: <b>${BULK_MISSING.length}</b></div>
     </div>
-    ${dupInputCount ? `<div style="margin-top:6px;font-size:12px;color:var(--mut)">ℹ️ Đã tự động lọc bỏ <b>${dupInputCount}</b> dòng nhập trùng lặp trong danh sách dán vào.</div>` : ""}
+    ${dupInputCount ? `<div style="margin-top:6px;font-size:12px;color:var(--mut)">ℹ️ Đã tự động lọc bỏ <b>${dupInputCount}</b> mục nhập trùng lặp trong danh sách đầu vào.</div>` : ""}
   </div>`;
 
   if (BULK_DUP.length) {
-    html += `<div class="bulk-sec"><strong class="b">⚠️ Danh sách trùng tên — Tích chọn đúng người cần giao (${BULK_DUP.length}):</strong>`;
-    BULK_DUP.forEach(item => {
-      html += `<div style="margin-top:8px;font-size:12.5px"><div>Từ khóa: <b>"${esc(item.query)}"</b> (${item.candidates.length} hồ sơ trùng tên)</div>`;
+    html += `<div class="bulk-sec"><strong class="b">⚠️ Trùng STT hoặc trùng tên (${BULK_DUP.length} mục) — Chọn đúng khu vực ở mục 2 hoặc tích chọn bên dưới:</strong>`;
+    BULK_DUP.slice(0, 80).forEach(item => {
+      html += `<div style="margin-top:8px;font-size:12.5px"><div>Từ khóa: <b>"${esc(item.query)}"</b> (${item.candidates.length} hồ sơ khớp)</div>`;
       item.candidates.forEach(c => {
         const disabled = c.ctv ? "disabled" : "";
         const note = c.ctv ? ` · <span class="r">Đã giao: ${esc(nm(c.ctv))}</span>` : ` · <span class="c">Chưa giao</span>`;
         html += `<label class="bulk-row" style="margin-top:4px;cursor:pointer">
           <input type="checkbox" class="bk-dup-chk" value="${c.uid}" ${disabled}>
-          <span><b>${esc(c.n)}</b> (${esc(c.dob)}) — ${esc(c.area)}, ${esc(c.w)}<br>CCCD: ${esc(c.c || "—")} · ĐC: ${esc(c.ad)}${note}</span>
+          <span><b>STT ${esc(c.stt)} · ${esc(c.n)}</b> (${esc(c.dob)}) — <span class="area-pill">${esc(c.area)}</span>, ${esc(c.w)}<br>CCCD: ${esc(c.c || "—")} · ĐC: ${esc(c.ad)}${note}</span>
         </label>`;
       });
       html += `</div>`;
     });
+    if (BULK_DUP.length > 80) {
+      html += `<p class="sx">Đang hiển thị 80 mục trùng đầu tiên. Hãy chọn đúng 1 Khu vực ở mục 2 để lọc chính xác theo STT.</p>`;
+    }
     html += `</div>`;
   }
 
   if (BULK_UNIQUE.length) {
     html += `<div class="bulk-sec"><strong class="c">✅ Khớp chính xác &amp; sẵn sàng giao (${BULK_UNIQUE.length} người):</strong>
-      <div style="max-height:150px;overflow:auto;margin-top:6px;border:1px solid var(--line);padding:6px 8px;background:var(--bg);font-size:12px">
-        ${BULK_UNIQUE.map((x, k) => `<div>${k + 1}. <b>${esc(x.row.n)}</b> (${esc(x.row.dob)}) — ${esc(x.row.area)} · ${esc(x.row.w)}</div>`).join("")}
+      <div style="max-height:160px;overflow:auto;margin-top:6px;border:1px solid var(--line);padding:6px 8px;background:var(--bg);font-size:12px">
+        ${BULK_UNIQUE.slice(0, 300).map((x, k) => `<div>${k + 1}. <b>STT ${esc(x.row.stt)} · ${esc(x.row.n)}</b> (${esc(x.row.dob)}) — ${esc(x.row.area)} · ${esc(x.row.w)}</div>`).join("")}
+        ${BULK_UNIQUE.length > 300 ? `<div style="color:var(--mut);margin-top:4px">… và ${BULK_UNIQUE.length - 300} hồ sơ hợp lệ khác</div>` : ""}
       </div>
     </div>`;
   }
@@ -632,13 +735,13 @@ function analyzeBulkList() {
   if (BULK_ASSIGNED.length) {
     html += `<div class="bulk-sec"><strong style="color:var(--mut)">🔒 Bỏ qua vì đã giao cho CTV trước đó (${BULK_ASSIGNED.length} người):</strong>
       <div style="max-height:110px;overflow:auto;margin-top:6px;border:1px solid var(--line);padding:6px 8px;background:var(--bg);font-size:12px;color:var(--mut)">
-        ${BULK_ASSIGNED.map((x, k) => `<div>${k + 1}. ${esc(x.row.n)} (${esc(x.row.area)}) → Đang giao cho <b>${esc(nm(x.row.ctv))}</b></div>`).join("")}
+        ${BULK_ASSIGNED.slice(0, 200).map((x, k) => `<div>${k + 1}. STT ${esc(x.row.stt)} · ${esc(x.row.n)} (${esc(x.row.area)}) → Đang giao cho <b>${esc(nm(x.row.ctv))}</b></div>`).join("")}
       </div>
     </div>`;
   }
 
   if (BULK_MISSING.length) {
-    html += `<div class="bulk-sec"><strong class="r">❌ Không tìm thấy trong dữ liệu (${BULK_MISSING.length} dòng — kiểm tra lại chính tả/khu vực):</strong>
+    html += `<div class="bulk-sec"><strong class="r">❌ Không tìm thấy trong dữ liệu (${BULK_MISSING.length} mục):</strong>
       <textarea id="bk_miss_txt" readonly style="min-height:70px;margin-top:6px;font-size:12px;border-color:var(--red)">${esc(BULK_MISSING.join("\n"))}</textarea>
     </div>`;
   }
@@ -661,7 +764,7 @@ async function executeBulkAssign() {
   }
 
   const scope = $("bk_scope").value;
-  const pool = (scope === "all" && AREA_CACHE["all"]) ? AREA_CACHE["all"].rows : R;
+  const pool = getScopePool(scope);
   const items = allUids.map(uid => {
     const r = pool.find(x => x.uid === uid);
     return r ? { gid: r.gid, id: r.i } : null;
