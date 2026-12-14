@@ -130,16 +130,32 @@ const kp = a => `<div class="kpis">${a.map(k => `<div class="kpi"><span class="l
 const pc = (d, t) => t ? Math.round(d / t * 100) + "%" : "0%";
 const cleanErr = e => String((e && e.message) || e).replace(/^(Error|Exception):\s*/, "").replace(/^PHIEN_HET_HAN:\s*/, "");
 
-/* Gọi Google Apps Script (hỗ trợ chạy offline/preview báo lỗi rõ ràng nếu mở file cục bộ chưa nhúng GAS) */
+/* Cấu hình link Web App Google Apps Script (/exec) khi chạy độc lập trên GitHub Pages hoặc mở trực tiếp file HTML */
+const API_URL = ""; // Dán link https://script.google.com/macros/s/.../exec vào đây nếu chạy ngoài Apps Script
+
 const hasGAS = () => typeof google !== "undefined" && google.script && google.script.run;
-const call = (fn, ...a) => new Promise((ok, no) => {
-  if (!hasGAS()) {
-    no(new Error("File đang mở độc lập ngoài Google Apps Script. Hãy triển khai Web App trong Apps Script để kết nối trực tiếp Google Sheet."));
-    return;
+const getApiUrl = () => {
+  try { return API_URL || localStorage.getItem("gas_api_url") || ""; } catch (e) { return API_URL; }
+};
+const call = async (fn, ...a) => {
+  if (hasGAS()) {
+    return new Promise((ok, no) => {
+      google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a);
+    });
   }
-  const g = google.script.run.withSuccessHandler(ok).withFailureHandler(no);
-  g[fn](...a);
-});
+  const url = getApiUrl();
+  if (!url) {
+    throw new Error("Chưa cấu hình link Web App Apps Script (/exec). Hãy mở đúng link Web App hoặc dán link /exec vào biến API_URL trong file index.html.");
+  }
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: fn, args: a })
+  });
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || "Lỗi kết nối máy chủ Apps Script");
+  return json.data;
+};
 
 async function api(fn, ...a) {
   try {
@@ -179,7 +195,7 @@ async function login() {
   if (!u || !p) { e.textContent = "Vui lòng nhập tên đăng nhập và mật khẩu"; return; }
   e.textContent = "Đang đăng nhập…";
 
-  if (!hasGAS()) {
+  if (!hasGAS() && !getApiUrl()) {
     // Chế độ kiểm tra tài khoản mặc định khi mở trực tiếp file HTML cục bộ
     if ((u === "thanh" && p === "thanh") || (u === "ctv" && p === "ctv")) {
       TOKEN = "LOCAL_PREVIEW_" + u;
@@ -238,7 +254,7 @@ async function reload(first) {
 }
 
 function logout(msg, silent) {
-  if (TOKEN && !silent && hasGAS()) call("logout", TOKEN).catch(() => {});
+  if (TOKEN && !silent && (hasGAS() || getApiUrl())) call("logout", TOKEN).catch(() => {});
   TOKEN = ""; me = null; R = []; U = []; sel.clear();
   try { sessionStorage.removeItem("tk"); } catch (x) {}
   $("dr").classList.remove("o");
@@ -375,7 +391,7 @@ $("tg").onclick = () => { tm = { auto: "light", light: "dark", dark: "auto" }[tm
 
 try {
   const z = JSON.parse(sessionStorage.getItem("tk") || "null");
-  if (z && z.t && hasGAS()) {
+  if (z && z.t && (hasGAS() || getApiUrl())) {
     TOKEN = z.t; me = z.m;
     if (z.gid) CUR_GID = z.gid;
     enter();
