@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
-:root{--bg:#fff;--fg:#010205;--mut:#6b6d70;--line:#e3e4e5;--soft:#f5f5f6;--red:#d5001c;--ok:#0a7a3d;--hero:#010205;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#fff;--fg:#010205;--mut:#6b6d70;--line:#e3e4e5;--soft:#f5f5f6;--red:#d5001c;--ok:#0a7a3d;--blue:#1d4ed8;--amber:#d97706;--hero:#010205;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e0e12;--fg:#f2f2f3;--mut:#9a9ca0;--line:#2a2b30;--soft:#17171c;--hero:#000}}
 :root[data-theme=dark]{--bg:#0e0e12;--fg:#f2f2f3;--mut:#9a9ca0;--line:#2a2b30;--soft:#17171c;--hero:#000}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}
@@ -28,6 +28,10 @@ nav a.on{border-color:var(--red);font-weight:400}
 .cta:disabled{opacity:.65;cursor:not-allowed}
 .cta.green{background:var(--ok);color:#fff;border:0}
 .cta.green:hover{filter:brightness(1.06)}
+.cta.blue{background:var(--blue);color:#fff;border:0}
+.cta.blue:hover{filter:brightness(1.08)}
+.cta.amber{background:var(--amber);color:#fff;border:0}
+.cta.amber:hover{filter:brightness(1.06)}
 .cta.dark{background:var(--fg);color:var(--bg)}
 .tg{background:none;border:1px solid var(--line);color:var(--fg);padding:8px 12px;font-size:12px;cursor:pointer;border-radius:3px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .tg:hover{background:var(--soft)}
@@ -38,16 +42,22 @@ nav a.on{border-color:var(--red);font-weight:400}
 .hero small,.lbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}.hero small{color:#aaa}
 .hero h1{font-size:clamp(30px,5vw,54px);line-height:1.08;margin:12px 0 36px;font-weight:600;max-width:760px}.hero h1 em{font-style:normal;color:var(--red)}
 .lg{max-width:440px;background:var(--bg);color:var(--fg);padding:28px;border-radius:4px;box-shadow:0 12px 36px rgba(0,0,0,.35)}.lg h2{margin:0 0 16px}
-.login-status{margin-top:12px;padding:10px 12px;border-radius:3px;font-size:13px;display:flex;align-items:center;gap:9px;line-height:1.45}
+.login-status{margin-top:12px;padding:11px 13px;border-radius:3px;font-size:13px;display:flex;align-items:center;gap:10px;line-height:1.45}
 .login-status.info{background:var(--soft);border:1px solid var(--line);color:var(--fg)}
 .login-status.err{background:rgba(213,0,28,.08);border:1px solid rgba(213,0,28,.35);color:var(--red)}
-.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:rot .7s linear infinite;flex-shrink:0}
+.spin{width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:rot .7s linear infinite;flex-shrink:0}
 @keyframes rot{to{transform:rotate(360deg)}}
 .hint-box{margin-top:16px;padding:10px 12px;background:var(--soft);border-left:3px solid var(--red);font-size:12px;color:var(--mut);line-height:1.6}
+
+/* Hộp chờ tải dữ liệu */
+.wait-box{padding:28px 20px;border:1px solid var(--line);background:var(--soft);border-radius:4px;text-align:center;margin:12px 0}
+.wait-box .wait-main{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:var(--fg)}
+.wait-box .wait-sub{margin-top:6px;font-size:12.5px;font-weight:600;letter-spacing:.08em;color:var(--red);text-transform:uppercase}
 
 .wrap{max-width:1280px;margin:0 auto;padding:28px 32px 80px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:1px solid var(--line);margin-bottom:24px}
 .kpi{padding:20px;border-right:1px solid var(--line)}.kpi:last-child{border:0}.kpi b{display:block;font-size:28px;font-weight:600;margin-top:4px}
+.kpi b.c{color:var(--ok)}.kpi b.r{color:var(--red)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px}.card{border:1px solid var(--line);padding:24px}
 h2{font-size:22px;font-weight:600;margin:0 0 16px}
 .bar{display:grid;grid-template-columns:165px 1fr 56px;gap:12px;align-items:center;font-size:13px;margin:10px 0}.bar i{display:block;height:8px;background:var(--fg)}.bar i.r{background:var(--red)}.bar span:last-child{text-align:right;color:var(--mut)}
@@ -110,7 +120,9 @@ td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.r
 .bulk-row{display:flex;align-items:flex-start;gap:8px;padding:6px 8px;background:var(--bg);border:1px solid var(--line);border-radius:2px;margin-top:6px;font-size:12.5px}
 .bulk-row input{min-width:0;margin-top:3px}
 
-.ok{color:var(--ok);font-size:13px}footer{border-top:1px solid var(--line);padding:22px 32px;font-size:12px;color:var(--mut)}
+.ok{color:var(--ok);font-size:13px}
+footer{border-top:1px solid var(--line);padding:22px 32px;font-size:12.5px;color:var(--mut);text-align:center;line-height:1.7}
+footer .copy{margin-top:4px;font-weight:500;color:var(--fg)}
 @media(max-width:640px){header,.hero,.wrap{padding-left:16px;padding-right:16px}.bar{grid-template-columns:110px 1fr 50px}}
 </style>
 </head>
@@ -147,7 +159,8 @@ td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.r
   </header>
   <main class="wrap" id="main"></main>
   <footer>
-    Nguồn dữ liệu: Google Sheet <strong>Dữ liệu gốc Website - Xác minh người hưởng (03 khu vực)</strong> · Hồ sơ ảnh đồng bộ tự động lên Google Drive theo <em>Khu vực / CTV</em>.
+    <div>Nguồn dữ liệu: Từ danh sách xác minh người hưởng (03 khu vực) · Hồ sơ đồng bộ tự động lên theo Khu vực / CTV.</div>
+    <div class="copy">Bản quyền thuộc về BĐTT Phú Thọ - TP.HCM</div>
   </footer>
 </div>
 <aside id="dr"></aside>
@@ -184,6 +197,13 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&am
 const pad2 = n => ("0" + n).slice(-2);
 const todayVN = () => { const d = new Date(); return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear(); };
 
+function waitHtml(label) {
+  return `<div class="wait-box">
+    <div class="wait-main"><span class="spin"></span><span>${esc(label || "Đang tải dữ liệu…")}</span></div>
+    <div class="wait-sub">XIN VUI LÒNG ĐỢI TRONG VÀI GIÂY</div>
+  </div>`;
+}
+
 /* Kiểm tra địa chỉ thiếu (trống hoặc chỉ có tên Phường / Quận / Thành phố) */
 function isMissingAddress(ad) {
   const s = String(ad || "").trim();
@@ -206,14 +226,14 @@ function hideBar() {
   if (loadCount === 0) $("topLoader").classList.remove("on");
 }
 
-function setLoginMsg(type, text) {
+function setLoginMsg(type, text, sub) {
   const el = $("le");
   if (!el) return;
   if (!text) { el.hidden = true; el.innerHTML = ""; return; }
   el.hidden = false;
   if (type === "info") {
     el.className = "login-status info";
-    el.innerHTML = `<span class="spin"></span><span>${esc(text)}</span>`;
+    el.innerHTML = `<span class="spin"></span><div><div>${esc(text)}</div>${sub ? `<div style="font-size:11.5px;font-weight:600;color:var(--red);margin-top:2px">${esc(sub)}</div>` : ""}</div>`;
   } else {
     el.className = "login-status err";
     el.innerHTML = `<span>⚠️</span><span>${esc(text)}</span>`;
@@ -237,7 +257,8 @@ const bars = (rows, fmt, red) => {
   const m = Math.max(1, ...rows.map(r => r[1]));
   return rows.map(r => `<div class="bar"><span>${r[0]}</span><i class="${red ? "r" : ""}" style="width:${r[1] / m * 100}%"></i><span>${fmt(r)}</span></div>`).join("");
 };
-const kp = a => `<div class="kpis">${a.map(k => `<div class="kpi"><span class="lbl">${k[0]}</span><b>${k[1]}</b></div>`).join("")}</div>`;
+/* Hỗ trợ màu chữ cho thẻ KPI: k[2] = 'c' (xanh lá) hoặc 'r' (đỏ) */
+const kp = a => `<div class="kpis">${a.map(k => `<div class="kpi"><span class="lbl">${k[0]}</span><b class="${k[2] || ""}">${k[1]}</b></div>`).join("")}</div>`;
 const pc = (d, t) => t ? Math.round(d / t * 100) + "%" : "0%";
 const cleanErr = e => String((e && e.message) || e).replace(/^(Error|Exception):\s*/, "").replace(/^PHIEN_HET_HAN:\s*/, "");
 
@@ -327,10 +348,9 @@ async function switchArea(gid) {
     if (AREA_CACHE[CUR_GID].users) U = AREA_CACHE[CUR_GID].users;
     renderAreaSelect();
     render();
-    reload(0, true);
   } else {
-    $("main").innerHTML = `<p class="lbl">Đang tải dữ liệu ${esc(CUR_AREA)}…</p>`;
-    await reload(0, true);
+    $("main").innerHTML = waitHtml("Đang tải dữ liệu " + CUR_AREA + "…");
+    await reload(0, false);
   }
 }
 
@@ -342,7 +362,7 @@ async function login() {
 
   btn.disabled = true;
   btn.innerHTML = '<span class="spin"></span><span>Đang đăng nhập…</span>';
-  setLoginMsg("info", "Đang xác thực tài khoản trên máy chủ…");
+  setLoginMsg("info", "Đang xác thực tài khoản trên máy chủ…", "XIN VUI LÒNG ĐỢI TRONG VÀI GIÂY");
   showBar();
   try {
     const r = await call("login", u, p);
@@ -366,13 +386,17 @@ async function enter() {
   $("login").hidden = true;
   $("app").hidden = false;
   renderAreaSelect();
-  $("main").innerHTML = '<p class="lbl">Đang tải dữ liệu ' + esc(CUR_AREA) + '…</p>';
+  const waitLabel = me.role === "ctv"
+    ? `Đang tải danh sách hồ sơ được giao cho ${cur().n}…`
+    : `Đang tải dữ liệu ${CUR_AREA}…`;
+  $("main").innerHTML = waitHtml(waitLabel);
   $("nav").innerHTML = "";
-  await reload(1, true);
+  await reload(1, false);
 }
 
-async function reload(first, force) {
-  if (!force && AREA_CACHE[CUR_GID]) {
+/* bypassCache = true khi bấm nút "↻ Làm mới" để đọc trực tiếp từ Sheet */
+async function reload(first, bypassCache) {
+  if (!bypassCache && AREA_CACHE[CUR_GID]) {
     R = AREA_CACHE[CUR_GID].rows;
     if (AREA_CACHE[CUR_GID].users) U = AREA_CACHE[CUR_GID].users;
     render();
@@ -380,7 +404,7 @@ async function reload(first, force) {
   }
   showBar();
   try {
-    const d = await api("getData", CUR_GID);
+    const d = await api("getData", CUR_GID, !!bypassCache);
     const rows = unpackRows(d);
     R = rows;
     if (d.users) U = d.users;
@@ -443,11 +467,18 @@ function ov() {
     const ar = R.filter(r => String(r.gid) === String(a.gid));
     const done = ar.filter(r => r.v).length;
     const assigned = ar.filter(r => r.ctv).length;
-    return `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span><strong>${esc(a.name)}</strong> (Đã giao: ${assigned.toLocaleString("vi-VN")}/${ar.length.toLocaleString("vi-VN")})</span><b>Đã XM: ${done.toLocaleString("vi-VN")} · ${pc(done, ar.length)}</b></div><div class="prog"><i style="width:${ar.length ? done / ar.length * 100 : 0}%"></i></div></div>`;
+    return `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span><strong>${esc(a.name)}</strong> (Đã giao: ${assigned.toLocaleString("vi-VN")}/${ar.length.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${done.toLocaleString("vi-VN")}</span> · ${pc(done, ar.length)}</b></div><div class="prog"><i style="width:${ar.length ? done / ar.length * 100 : 0}%"></i></div></div>`;
   }).join("")}</div>` : "";
 
   return areaBanner()
-    + kp([["Tổng người hưởng", R.length.toLocaleString("vi-VN")], ["Đã giao CTV", g.toLocaleString("vi-VN")], ["Chưa giao", (R.length - g).toLocaleString("vi-VN")], ["Đã xác minh", d.toLocaleString("vi-VN")], ["Hoàn thành", pc(d, R.length)]])
+    + kp([
+        ["Tổng người hưởng", R.length.toLocaleString("vi-VN")],
+        ["Đã giao CTV", g.toLocaleString("vi-VN")],
+        ["Chưa giao", (R.length - g).toLocaleString("vi-VN")],
+        ["Đã xác minh", d.toLocaleString("vi-VN"), "c"],
+        ["Chưa xác minh", (R.length - d).toLocaleString("vi-VN"), "r"],
+        ["Hoàn thành", pc(d, R.length)]
+      ])
     + `<div class="grid"><div class="card"><span class="lbl">Kết quả xác minh theo tình trạng (${esc(CUR_AREA)})</span>${bars(Object.keys(TT).map(k => [k + "/ " + TT[k].split(" (")[0], R.filter(r => r.v && r.v.tt == k).length]), r => r[1], 1)}</div>
 <div class="card"><span class="lbl">Tiến độ theo cộng tác viên (${esc(CUR_AREA)})</span>${U.map(u => { const a = R.filter(r => r.ctv == u.u), done = a.filter(r => r.v).length; return `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span>${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pc(done, a.length)}</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`; }).join("") || '<p style="color:var(--mut);font-size:13px">Chưa có cộng tác viên</p>'}</div></div>` + areaStats;
 }
@@ -455,7 +486,10 @@ function ov() {
 function ls() {
   const adm = me.role === "admin", b = base(), d = b.filter(r => r.v).length, rs = tab === "rs", W = [...new Set(R.map(r => r.w).filter(Boolean))];
   const isAll = String(CUR_GID) === "all";
-  const head = rs ? "" : kp(adm ? [["Tổng (" + CUR_AREA + ")", b.length.toLocaleString("vi-VN")], ["Đã xác minh", d.toLocaleString("vi-VN")], ["Chưa xác minh", (b.length - d).toLocaleString("vi-VN")], ["Hoàn thành", pc(d, b.length)]] : [["Được giao (" + CUR_AREA + ")", b.length], ["Đã xác minh", d], ["Còn lại", b.length - d], ["Hoàn thành", pc(d, b.length)]]);
+  const head = rs ? "" : kp(adm
+    ? [["Tổng (" + CUR_AREA + ")", b.length.toLocaleString("vi-VN")], ["Đã xác minh", d.toLocaleString("vi-VN"), "c"], ["Chưa xác minh", (b.length - d).toLocaleString("vi-VN"), "r"], ["Hoàn thành", pc(d, b.length)]]
+    : [["Được giao (" + CUR_AREA + ")", b.length], ["Đã xác minh", d, "c"], ["Chưa xác minh", b.length - d, "r"], ["Hoàn thành", pc(d, b.length)]]
+  );
   const prog = !rs && !adm ? `<div class="prog" style="height:10px;margin:-10px 0 22px"><i style="width:${b.length ? d / b.length * 100 : 0}%"></i></div>` : "";
   return areaBanner() + head + prog + `<h2>${rs ? "Kết quả xác minh của tôi" : adm ? "Danh sách người hưởng — " + esc(CUR_AREA) : "Danh sách được giao — " + esc(CUR_AREA)}</h2>
 <div class="tools">
@@ -468,12 +502,12 @@ function ls() {
     <option value="miss">Thiếu địa chỉ (chỉ Phường/Quận)</option>
   </select>
   <select id="fw" onchange="fillTable()"><option value="">Tất cả phường/xã</option>${W.map(w => `<option>${esc(w)}</option>`).join("")}</select>
-  <button type="button" class="cta green" style="padding:8px 14px;font-size:12.5px" onclick="exportExcel()" title="Xuất danh sách hiện tại ra file Excel">📥 Xuất Excel</button>
+  <button type="button" class="cta green" style="padding:8px 14px;font-size:12.5px" onclick="exportExcel()" title="Xuất danh sách hiện tại ra file Excel">Xuất Excel</button>
 </div>
 ${adm ? `<div class="tools" style="background:var(--soft);padding:10px 12px;border:1px solid var(--line);border-radius:3px">
   <select id="as">${U.filter(u => !u.lock).map(u => `<option value="${u.u}">${esc(u.n)} (${esc(u.u)})</option>`).join("")}</select>
   <button class="cta" onclick="assign()">Giao đã chọn</button>
-  <button type="button" class="cta dark" onclick="openBulkAssign()" title="Dán danh sách STT, tên hoặc CCCD để đối chiếu và giao hàng loạt">📋 Giao nhanh theo danh sách</button>
+  <button type="button" class="cta blue" onclick="openBulkAssign()" title="Dán danh sách STT, tên hoặc CCCD để đối chiếu và giao hàng loạt">Giao nhanh theo danh sách</button>
   <div style="display:inline-flex;align-items:center;gap:4px">
     <input type="number" id="pickN" value="50" min="1" max="5000" style="width:78px;min-width:0;padding:8px" title="Số lượng hồ sơ chưa giao muốn chọn nhanh">
     <button type="button" class="tg" onclick="pickUnassignedN()" title="Tự động chọn N hồ sơ chưa giao đầu tiên trong bộ lọc hiện tại">Chọn nhanh chưa giao</button>
@@ -527,7 +561,7 @@ async function assign() {
   try {
     const res = await api("assignBatch", items, u, false);
     sel.clear();
-    await reload(0, true);
+    await reload(0, false);
     $("am").textContent = `Đã giao ${res.assigned} hồ sơ cho ${nm(u)}`;
   } catch (e) { $("am").textContent = cleanErr(e); }
   finally { hideBar(); }
@@ -565,7 +599,7 @@ function openBulkAssign() {
     <input type="number" id="bk_from" min="1" placeholder="Từ STT (vd: 1)" style="min-width:0;flex:1">
     <span>→</span>
     <input type="number" id="bk_to" min="1" placeholder="Đến STT (vd: 100)" style="min-width:0;flex:1">
-    <button type="button" class="tg" style="border-color:var(--red);color:var(--red)" onclick="appendSttRange()">+ Thêm dãy</button>
+    <button type="button" class="tg" style="border-color:var(--blue);color:var(--blue)" onclick="appendSttRange()">+ Thêm dãy</button>
   </div>
 </label>
 <label>4. Hoặc dán danh sách STT / Mã BHXH / Họ tên / CCCD
@@ -576,7 +610,7 @@ function openBulkAssign() {
 7912345678"></textarea>
 </label>
 <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-  <button type="button" class="cta dark" onclick="analyzeBulkList()">🔍 Đối chiếu &amp; Kiểm tra trùng/sót</button>
+  <button type="button" class="cta amber" onclick="analyzeBulkList()">Đối chiếu &amp; Kiểm tra trùng/sót</button>
   <button type="button" class="tg" onclick="$('bk_text').value='';$('bk_from').value='';$('bk_to').value='';$('bk_res').innerHTML=''">Xóa danh sách</button>
 </div>
 <div id="bk_res"></div>`;
@@ -797,7 +831,7 @@ async function executeBulkAssign() {
   try {
     const res = await api("assignBatch", items, ctv, true);
     $("dr").classList.remove("o");
-    await reload(0, true);
+    await reload(0, false);
     if ($("am")) {
       $("am").textContent = `Đã giao ${res.assigned} hồ sơ cho ${nm(ctv)}` + (res.skipped ? ` (bỏ qua ${res.skipped} hồ sơ đã có người nhận)` : "");
     }
@@ -877,20 +911,62 @@ function exportExcel() {
   }
 }
 
+/* ---------- Quản lý Cộng tác viên (Thêm, Sửa, Khóa, Đặt lại MK) ---------- */
 function us() {
   return areaBanner() + `<h2>Quản lý Cộng tác viên</h2>
-<div class="card" style="margin-bottom:24px"><span class="lbl">Tạo tài khoản CTV mới</span>
-<div class="tools" style="margin-top:12px"><input id="nn" placeholder="Họ và tên"><input id="nu" placeholder="Tên đăng nhập"><input id="np" type="password" placeholder="Mật khẩu (từ 3 ký tự)"><input id="nt" placeholder="Số điện thoại"><button class="cta" onclick="addU()">+ Tạo user</button></div><span id="um" class="sx"></span></div>
-<div class="tw"><table><thead><tr><th>Họ tên</th><th>Tài khoản</th><th>SĐT</th><th>Được giao (${esc(CUR_AREA)})</th><th>Đã XM</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${U.map(u => { const a = R.filter(r => r.ctv == u.u); return `<tr><td>${esc(u.n)}</td><td><code>${esc(u.u)}</code></td><td>${esc(u.ph)}</td><td>${a.length}</td><td>${a.filter(r => r.v).length} (${pc(a.filter(r => r.v).length, a.length)})</td><td><span class="tag ${u.lock ? "r" : "c"}">${u.lock ? "Đã khóa" : "Hoạt động"}</span></td><td><button class="tg" onclick="go('ls','${u.u}')">Xem danh sách</button> <button class="tg" onclick="lockU('${esc(u.u)}',${u.lock ? 0 : 1})">${u.lock ? "Mở khóa" : "Khóa"}</button> <button class="tg" onclick="pw('${esc(u.u)}')">Đặt lại MK</button></td></tr>`; }).join("")}</tbody></table></div>`;
+<div class="card" style="margin-bottom:24px"><span class="lbl">Thêm Cộng tác viên mới</span>
+<div class="tools" style="margin-top:12px"><input id="nn" placeholder="Họ và tên"><input id="nu" placeholder="Tên đăng nhập"><input id="np" type="password" placeholder="Mật khẩu (từ 3 ký tự)"><input id="nt" placeholder="Số điện thoại"><button class="cta" onclick="addU()">Thêm CTV</button></div><span id="um" class="sx"></span></div>
+<div class="tw"><table><thead><tr><th>Họ tên</th><th>Tài khoản</th><th>SĐT</th><th>Được giao (${esc(CUR_AREA)})</th><th>Đã XM</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${U.map(u => { const a = R.filter(r => r.ctv == u.u); return `<tr><td>${esc(u.n)}</td><td><code>${esc(u.u)}</code></td><td>${esc(u.ph)}</td><td>${a.length}</td><td>${a.filter(r => r.v).length} (${pc(a.filter(r => r.v).length, a.length)})</td><td><span class="tag ${u.lock ? "r" : "c"}">${u.lock ? "Đã khóa" : "Hoạt động"}</span></td><td style="white-space:nowrap"><button class="tg" onclick="go('ls','${u.u}')">Xem danh sách</button> <button class="tg" onclick="editU('${esc(u.u)}')">Sửa</button> <button class="tg" onclick="lockU('${esc(u.u)}',${u.lock ? 0 : 1})">${u.lock ? "Mở khóa" : "Khóa"}</button> <button class="tg" onclick="pw('${esc(u.u)}')">Đặt lại MK</button></td></tr>`; }).join("")}</tbody></table></div>`;
 }
 
 async function addU() {
   const n = $("nn").value.trim(), u = $("nu").value.trim().toLowerCase(), p = $("np").value, t = $("nt").value.trim(), m = $("um");
   if (!n || !u || p.length < 3) return m.textContent = "Nhập họ tên, tên đăng nhập và mật khẩu từ 3 ký tự";
-  m.textContent = "Đang tạo…"; showBar();
-  try { await api("createUser", { n, u, p, ph: t }); await reload(0, true); } catch (e) { m.textContent = cleanErr(e); } finally { hideBar(); }
+  m.textContent = "Đang thêm CTV…"; showBar();
+  try { await api("createUser", { n, u, p, ph: t }); await reload(0, false); } catch (e) { m.textContent = cleanErr(e); } finally { hideBar(); }
 }
-async function lockU(u, f) { showBar(); try { await api("setLock", u, f); await reload(0, true); } catch (e) { warn(e); } finally { hideBar(); } }
+
+function editU(u) {
+  const x = U.find(item => item.u === u);
+  if (!x) return;
+  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
+<span class="lbl">Quản lý tài khoản</span>
+<h3>Sửa thông tin Cộng tác viên</h3>
+<label>Tên đăng nhập (không thay đổi để giữ nguyên phân công)
+  <input value="${esc(x.u)}" disabled style="opacity:.7">
+</label>
+<label>Họ và tên cộng tác viên
+  <input id="eu_n" value="${esc(x.n)}" placeholder="Nhập họ và tên">
+</label>
+<label>Số điện thoại
+  <input id="eu_p" value="${esc(x.ph)}" placeholder="Nhập số điện thoại">
+</label>
+<p id="er" class="sx"></p>
+<button id="btnEditU" class="cta green" style="width:100%;margin-top:8px;padding:11px" onclick="saveEditU('${esc(x.u)}')">Lưu thay đổi</button>`;
+  $("dr").classList.add("o");
+}
+
+async function saveEditU(u) {
+  const e = $("er"), n = $("eu_n").value.trim(), ph = $("eu_p").value.trim();
+  if (!n) return e.textContent = "Họ và tên không được để trống";
+  e.textContent = "Đang lưu…";
+  $("btnEditU").disabled = true;
+  showBar();
+  try {
+    await api("updateUser", { u, n, ph });
+    const hit = U.find(x => x.u === u);
+    if (hit) { hit.n = n; hit.ph = ph; }
+    $("dr").classList.remove("o");
+    render();
+  } catch (x) {
+    e.textContent = cleanErr(x);
+  } finally {
+    if ($("btnEditU")) $("btnEditU").disabled = false;
+    hideBar();
+  }
+}
+
+async function lockU(u, f) { showBar(); try { await api("setLock", u, f); await reload(0, false); } catch (e) { warn(e); } finally { hideBar(); } }
 
 function pw(u) {
   $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button><h3>${u ? "Đặt lại mật khẩu: " + esc(nm(u)) : "Đổi mật khẩu"}</h3>${u ? "" : '<label>Mật khẩu hiện tại<input id="p0" type="password"></label>'}<label>Mật khẩu mới (từ 3 ký tự)<input id="p1" type="password"></label><p id="er" class="sx"></p><button class="cta" onclick="pwSave(${u ? "'" + esc(u) + "'" : "null"})">Lưu</button>`;
