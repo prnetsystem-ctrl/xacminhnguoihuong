@@ -38,9 +38,9 @@ nav a.on{border-color:var(--red);font-weight:400}
 .area-sel{border:1px solid var(--red);color:var(--fg);background:var(--soft);padding:7px 10px;font-size:13px;font-weight:500;border-radius:3px;min-width:175px}
 
 /* Màn hình đăng nhập */
-.hero{background:var(--hero);color:#fff;padding:64px 32px;min-height:100vh}
-.hero small,.lbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}.hero small{color:#aaa}
-.hero h1{font-size:clamp(30px,5vw,54px);line-height:1.08;margin:12px 0 36px;font-weight:600;max-width:760px}.hero h1 em{font-style:normal;color:var(--red)}
+.hero{background:linear-gradient(120deg,rgba(1,2,5,.62) 0%,rgba(1,2,5,.36) 55%,rgba(1,2,5,.58) 100%),url("https://i.ibb.co/VprSWJFC/Couple-Walking-in-Nature-scaled-e1787754961111.jpg") center/cover no-repeat var(--hero);color:#fff;padding:64px 32px;min-height:100vh}
+.hero small,.lbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}.hero small{color:#e5e7eb;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+.hero h1{font-size:clamp(30px,5vw,54px);line-height:1.08;margin:12px 0 36px;font-weight:600;max-width:760px;text-shadow:0 2px 12px rgba(0,0,0,.45)}.hero h1 em{font-style:normal;color:var(--red)}
 .lg{max-width:440px;background:var(--bg);color:var(--fg);padding:28px;border-radius:4px;box-shadow:0 12px 36px rgba(0,0,0,.35)}.lg h2{margin:0 0 16px}
 .login-status{margin-top:12px;padding:11px 13px;border-radius:3px;font-size:13px;display:flex;align-items:center;gap:10px;line-height:1.45}
 .login-status.err{background:rgba(213,0,28,.08);border:1px solid rgba(213,0,28,.35);color:var(--red)}
@@ -69,7 +69,7 @@ textarea{width:100%;min-height:76px}.tools input[type=search]{flex:1;min-width:2
 .tw{overflow-x:auto;border:1px solid var(--line)}table{border-collapse:collapse;width:100%;min-width:1040px;font-size:13px}
 th{background:var(--soft);text-align:left;padding:12px 14px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
 td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.row:hover td{background:var(--soft)}td input[type=checkbox],th input[type=checkbox]{min-width:0}
-.tag{display:inline-block;padding:2px 9px;border:1px solid;font-size:11px;white-space:nowrap;border-radius:2px}.c{color:var(--ok)}.h{color:var(--mut)}.r{color:var(--red)}.b{color:#b26a00}.sx{color:var(--red);font-size:13px}
+.tag{display:inline-block;padding:2px 9px;border:1px solid;font-size:11px;white-space:nowrap;border-radius:2px}.c{color:var(--ok)}.h{color:var(--mut)}.r{color:var(--red)}.b{color:#b26a00}.p{color:var(--blue)}.sx{color:var(--red);font-size:13px}
 .area-pill{display:inline-block;padding:2px 7px;background:var(--soft);border:1px solid var(--line);border-radius:2px;font-size:11.5px;white-space:nowrap}
 .mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
 .prog{height:6px;background:var(--soft);margin:6px 0}.prog i{display:block;height:100%;background:var(--red)}
@@ -291,8 +291,11 @@ const cur = () => me;
 const base = () => R;
 const nm = u => (U.find(x => x.u == u) || {}).n || (u === "ctv" ? "Cộng tác viên (Tạm)" : u || "Chưa giao");
 const mk = r => r.c ? "••••••••" + String(r.c).slice(-4) : "—";
-const tag = r => {
-  if (!isVerified(r)) return '<span class="tag h">Chưa xác minh</span>';
+const tag = (r, showAssigned) => {
+  if (!isVerified(r)) {
+    const assignedBadge = (showAssigned && r.ctv) ? ' <span class="tag p">Đã giao</span>' : '';
+    return '<span class="tag h">Chưa xác minh</span>' + assignedBadge;
+  }
   const k = +r.v.tt;
   return `<span class="tag ${k < 3 ? "c" : k < 5 ? "r" : "b"}">${k}/ ${TT[k]}</span>`;
 };
@@ -737,7 +740,7 @@ function fillTable() {
     (!fw || r.w == fw) &&
     (!rs || isVerified(r))
   );
-  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td>${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td>${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}</td><td>${esc(r.dob)}</td><td>${esc(r.w)}</td><td class="mono">${esc(r.bhxh || "—")}</td>${rs ? `<td>${tag(r)}</td><td>${esc(r.v.ngay)}</td><td>${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td>${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td>` : `<td>${esc(r.t)}</td><td>${mk(r)}</td>${adm ? `<td>${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r)}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
+  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td>${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td>${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}</td><td>${esc(r.dob)}</td><td>${esc(r.w)}</td><td class="mono">${esc(r.bhxh || "—")}</td>${rs ? `<td>${tag(r)}</td><td>${esc(r.v.ngay)}</td><td>${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td>${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td>` : `<td>${esc(r.t)}</td><td>${mk(r)}</td>${adm ? `<td>${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r, adm)}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
   $("cnt").textContent = vis.length.toLocaleString("vi-VN") + " hồ sơ" + (vis.length > 300 ? " (hiển thị 300 hồ sơ đầu, hãy lọc để thu hẹp)" : "");
   if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size;
 }
@@ -1433,7 +1436,7 @@ function op(uid) {
 
   $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
 <span class="lbl">${esc(r.area)} · STT ${r.stt || r.i} · ${esc(r.t)}</span>
-<h3>${esc(r.n)}</h3>${tag(r)}
+<h3>${esc(r.n)}</h3>${tag(r, me && me.role === "admin")}
 <div style="margin-top:12px">${row("Ngày sinh / Giới tính", r.dob + " · " + r.sex)}${row("Phường/Xã", r.w)}${row("CTV phụ trách", nm(r.ctv))}</div>
 
 <h4>Đối chiếu thông tin (Chọn Đúng / Sai để đính chính)</h4>
