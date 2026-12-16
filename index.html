@@ -32,6 +32,14 @@ nav a.on{border-color:var(--red);font-weight:400}
 .cta.blue:hover{filter:brightness(1.08)}
 .cta.amber{background:var(--amber);color:#fff;border:0}
 .cta.amber:hover{filter:brightness(1.06)}
+.cta.teal{background:#0f766e;color:#fff;border:0}
+.cta.teal:hover{filter:brightness(1.08)}
+.ov-click{cursor:pointer;border-radius:4px;padding:6px 8px;margin-left:-8px;margin-right:-8px;transition:background .15s}
+.ov-click:hover{background:var(--soft)}
+.ov-hint{font-size:11px;color:var(--mut);font-weight:400;text-transform:none;letter-spacing:0;margin-left:6px}
+.rpt-tbl{width:100%;min-width:0!important;font-size:12px;border-collapse:collapse}
+.rpt-tbl th,.rpt-tbl td{padding:7px 8px;border-top:1px solid var(--line)}
+.rpt-tbl th{font-size:10.5px}
 .cta.dark{background:var(--fg);color:var(--bg)}
 .tg{background:none;border:1px solid var(--line);color:var(--fg);padding:8px 12px;font-size:12px;cursor:pointer;border-radius:3px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .tg:hover{background:var(--soft)}
@@ -283,7 +291,7 @@ function setLoginErr(text) {
 }
 
 let U = [], R = [], AREAS = [...DEFAULT_AREAS], CUR_GID = DEFAULT_GID, CUR_AREA = "Tất cả (03 khu vực)", TOKEN = "";
-let me = null, tab = "", sel = new Set(), pre = "", vis = [];
+let me = null, tab = "", sel = new Set(), pre = "", preSt = "", vis = [];
 let CLIENT_DATA_VER = "", LAST_PICKED_CTV = "", SYNC_TIMER = null, SYNC_NOTICE = "";
 const AREA_CACHE = {};
 
@@ -640,7 +648,8 @@ function logout(msg, silent) {
 
 const AT = [["ov", "Tổng quan"], ["ls", "Danh sách người hưởng"], ["us", "Cộng tác viên"]];
 const CT = [["my", "Danh sách & Tiến độ"], ["rs", "Kết quả xác minh"]];
-function go(t, p) { tab = t; pre = p || ""; render(); }
+function go(t, p, st) { tab = t; pre = p || ""; preSt = st || ""; render(); }
+async function openAreaQuick(gid) { tab = "ls"; pre = ""; preSt = ""; await switchArea(gid); }
 
 function render() {
   $("nav").innerHTML = (me.role === "admin" ? AT : CT).map(t => `<a href="#" class="${t[0] == tab ? "on" : ""}" onclick="go('${t[0]}');return false">${t[1]}</a>`).join("");
@@ -654,28 +663,42 @@ function render() {
 
 function areaBanner() {
   const opts = [{ gid: "all", name: "Tất cả (03 khu vực)" }, ...AREAS];
+  const admBtn = (me && me.role === "admin")
+    ? `<button type="button" class="cta teal" style="padding:5px 12px;font-size:12px" onclick="openMonthlyReport()" title="Xuất báo cáo chi tiết công việc theo tháng của từng cộng tác viên">Xuất báo cáo tháng</button>`
+    : "";
   return `<div class="banner">
     <div>Khu vực đang chọn: <strong>${esc(CUR_AREA)}</strong> · Tổng <b>${R.length.toLocaleString("vi-VN")}</b> hồ sơ</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       ${opts.map(a => `<button class="${String(a.gid) === String(CUR_GID) ? "cta" : "tg"}" style="padding:5px 12px;font-size:12px" onclick="switchArea('${a.gid}')">${esc(a.name)}</button>`).join("")}
+      ${admBtn}
     </div>
   </div>`;
 }
 
 function ov() {
   const d = R.filter(isVerified).length, g = R.filter(r => r.ctv).length;
-  const areaStats = String(CUR_GID) === "all" ? `<div class="card" style="margin-top:24px"><span class="lbl">Tiến độ phân bổ &amp; xác minh theo từng khu vực</span>${AREAS.map(a => {
+  const areaStats = String(CUR_GID) === "all" ? `<div class="card" style="margin-top:24px"><span class="lbl">Tiến độ phân bổ &amp; xác minh theo từng khu vực<span class="ov-hint">(Bấm để xem nhanh)</span></span>${AREAS.map(a => {
     const ar = R.filter(r => String(r.gid) === String(a.gid));
     const done = ar.filter(isVerified).length;
     const assigned = ar.filter(r => r.ctv).length;
-    return `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span><strong>${esc(a.name)}</strong> (Đã giao: ${assigned.toLocaleString("vi-VN")}/${ar.length.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${done.toLocaleString("vi-VN")}</span> · ${pc(done, ar.length)}</b></div><div class="prog"><i style="width:${ar.length ? done / ar.length * 100 : 0}%"></i></div></div>`;
+    return `<div class="ov-click" style="margin-top:10px" onclick="openAreaQuick('${a.gid}')" title="Bấm để xem nhanh danh sách khu vực ${esc(a.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${esc(a.name)}</strong> (Đã giao: ${assigned.toLocaleString("vi-VN")}/${ar.length.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${done.toLocaleString("vi-VN")}</span> · ${pc(done, ar.length)} ↗</b></div><div class="prog"><i style="width:${ar.length ? done / ar.length * 100 : 0}%"></i></div></div>`;
   }).join("")}</div>` : "";
 
-  /* Hiển thị đầy đủ 7 trường đúng như downlist cột Tình trạng trong file dữ liệu gốc */
-  const statusRows = Object.keys(TT).map(k => [
-    k + "/ " + TT[k],
-    R.filter(r => isVerified(r) && +r.v.tt === +k).length
-  ]);
+  /* Hiển thị đầy đủ 7 trường đúng như downlist cột Tình trạng trong file dữ liệu gốc (click để xem nhanh) */
+  const statusRows = Object.keys(TT).map(k => ({
+    k: k,
+    label: k + "/ " + TT[k],
+    cnt: R.filter(r => isVerified(r) && +r.v.tt === +k).length
+  }));
+  const maxSt = Math.max(1, ...statusRows.map(x => x.cnt));
+  const statusHtml = statusRows.map(x =>
+    `<div class="bar ov-click" onclick="go('ls','','tt:${x.k}')" title="Bấm để xem nhanh hồ sơ: ${esc(x.label)}"><span>${esc(x.label)}</span><i class="r" style="width:${x.cnt / maxSt * 100}%"></i><span>${x.cnt.toLocaleString("vi-VN")}</span></div>`
+  ).join("");
+
+  const ctvHtml = U.map(u => {
+    const a = R.filter(r => r.ctv == u.u), done = a.filter(isVerified).length;
+    return `<div class="ov-click" style="margin-top:10px" onclick="go('ls','${esc(u.u)}','')" title="Bấm để xem nhanh danh sách hồ sơ của ${esc(u.n)}"><div class="r2" style="border:0;padding:0"><span>${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pc(done, a.length)} ↗</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`;
+  }).join("") || '<p style="color:var(--mut);font-size:13px">Chưa có cộng tác viên</p>';
 
   return areaBanner()
     + kp([
@@ -686,8 +709,8 @@ function ov() {
         ["Chưa xác minh", (R.length - d).toLocaleString("vi-VN"), "r"],
         ["Hoàn thành", pc(d, R.length)]
       ])
-    + `<div class="grid"><div class="card"><span class="lbl">Kết quả xác minh theo tình trạng (${esc(CUR_AREA)})</span>${bars(statusRows, r => r[1], 1)}</div>
-<div class="card"><span class="lbl">Tiến độ theo cộng tác viên (${esc(CUR_AREA)})</span>${U.map(u => { const a = R.filter(r => r.ctv == u.u), done = a.filter(isVerified).length; return `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span>${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pc(done, a.length)}</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`; }).join("") || '<p style="color:var(--mut);font-size:13px">Chưa có cộng tác viên</p>'}</div></div>` + areaStats;
+    + `<div class="grid"><div class="card"><span class="lbl">Kết quả xác minh theo tình trạng (${esc(CUR_AREA)})<span class="ov-hint">(Bấm để xem nhanh)</span></span>${statusHtml}</div>
+<div class="card"><span class="lbl">Tiến độ theo cộng tác viên (${esc(CUR_AREA)})<span class="ov-hint">(Bấm để xem nhanh)</span></span>${ctvHtml}</div></div>` + areaStats;
 }
 
 function ls() {
@@ -703,7 +726,7 @@ function ls() {
 <div class="tools">
   <input type="search" id="q" placeholder="Tìm họ tên, mã BHXH, CCCD, địa chỉ, SĐT…" oninput="fillTable()">
   ${adm ? `<select id="fc" onchange="fillTable()"><option value="">Tất cả CTV</option><option value="_"${pre == "_" ? " selected" : ""}>Chưa giao</option>${U.map(u => `<option value="${u.u}"${pre == u.u ? " selected" : ""}>${esc(u.n)} (${esc(u.u)})</option>`).join("")}</select>` : ""}
-  ${rs ? "" : `<select id="fs" onchange="fillTable()"><option value="">Mọi trạng thái</option><option value="d">Đã xác minh</option><option value="n">Chưa xác minh</option></select>`}
+  ${rs ? "" : `<select id="fs" onchange="fillTable()"><option value="">Mọi trạng thái</option><option value="d"${preSt == "d" ? " selected" : ""}>Đã xác minh (tất cả)</option><option value="n"${preSt == "n" ? " selected" : ""}>Chưa xác minh</option>${Object.keys(TT).map(k => `<option value="tt:${k}"${preSt == "tt:" + k ? " selected" : ""}>${k}/ ${esc(TT[k])}</option>`).join("")}</select>`}
   <select id="fa" onchange="fillTable()" title="Lọc theo mức độ đầy đủ của địa chỉ chi tiết">
     <option value="">Mọi địa chỉ</option>
     <option value="full">Đầy đủ địa chỉ</option>
@@ -735,7 +758,7 @@ function fillTable() {
   vis = base().filter(r =>
     (!q || (r.n + " " + r.bhxh + " " + r.ad + " " + r.c + " " + r.ph).toLowerCase().includes(q)) &&
     (!fc || (fc == "_" ? !r.ctv : r.ctv == fc)) &&
-    (!fs || (fs == "d" ? isVerified(r) : !isVerified(r))) &&
+    (!fs || (fs === "d" ? isVerified(r) : fs === "n" ? !isVerified(r) : fs.startsWith("tt:") ? (isVerified(r) && +r.v.tt === +fs.slice(3)) : true)) &&
     (!fa || (fa == "miss" ? r.missAd : !r.missAd)) &&
     (!fw || r.w == fw) &&
     (!rs || isVerified(r))
@@ -1176,6 +1199,360 @@ function exportExcel() {
   }
 }
 
+
+
+/* ---------- Xuất báo cáo tháng theo chu kỳ từng tháng (Quản trị viên) ---------- */
+function getReportPool(scope) {
+  if (scope === "all") return AREA_CACHE["all"] ? AREA_CACHE["all"].rows : R;
+  if (AREA_CACHE[String(scope)]) return AREA_CACHE[String(scope)].rows;
+  return R.filter(r => String(r.gid) === String(scope));
+}
+
+function summarizeAdj(adj) {
+  if (!adj) return "";
+  const parts = [];
+  if (adj.dc) parts.push("ĐC: " + adj.dc);
+  if (adj.sdt) parts.push("SĐT: " + adj.sdt);
+  if (adj.bhxh) parts.push("BHXH: " + adj.bhxh);
+  if (adj.cccd) parts.push("CCCD: " + adj.cccd);
+  if (adj.ngay) parts.push("Ngày cấp: " + adj.ngay);
+  if (adj.noi) parts.push("Nơi cấp: " + adj.noi);
+  return parts.join(" | ");
+}
+
+function computeMonthlyReport(month, year, scope, ctvFilter) {
+  const pool = getReportPool(scope);
+  const inMonth = r => {
+    if (!isVerified(r)) return false;
+    const d = parseVNDate(r.v.ngay);
+    return Boolean(d && d.m === month && d.y === year);
+  };
+
+  // Danh sách CTV cần báo cáo (kèm nhóm Admin/Khác nếu có hồ sơ xác minh không thuộc CTV nào)
+  let ctvList = U.map(u => ({ u: u.u, n: u.n, ph: u.ph || "", lock: u.lock }));
+  if (ctvFilter) {
+    ctvList = ctvList.filter(x => x.u === ctvFilter);
+  }
+
+  const ctvMap = {};
+  ctvList.forEach(c => {
+    ctvMap[c.u] = {
+      u: c.u, n: c.n, ph: c.ph,
+      assigned: 0, monthDone: 0, totalDone: 0, remaining: 0,
+      tt: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 },
+      adjCount: 0, fileCount: 0
+    };
+  });
+
+  const detailRows = [];
+  pool.forEach(r => {
+    const owner = r.ctv || "";
+    const verified = isVerified(r);
+    const doneInMonth = inMonth(r);
+
+    if (ctvFilter && owner !== ctvFilter) return;
+
+    if (owner && ctvMap[owner]) {
+      const st = ctvMap[owner];
+      st.assigned++;
+      if (verified) st.totalDone++;
+      else st.remaining++;
+      if (doneInMonth) {
+        st.monthDone++;
+        st.tt[+r.v.tt] = (st.tt[+r.v.tt] || 0) + 1;
+        if (summarizeAdj(r.v.adj)) st.adjCount++;
+        if (r.files && r.files.length) st.fileCount++;
+      }
+    } else if (!ctvFilter && doneInMonth) {
+      const key = owner || "_admin_";
+      if (!ctvMap[key]) {
+        ctvMap[key] = {
+          u: owner || "admin",
+          n: owner ? nm(owner) : "Quản trị viên (tự xác minh)",
+          ph: "",
+          assigned: 0, monthDone: 0, totalDone: 0, remaining: 0,
+          tt: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 },
+          adjCount: 0, fileCount: 0
+        };
+      }
+      const st = ctvMap[key];
+      st.monthDone++;
+      st.totalDone++;
+      st.tt[+r.v.tt] = (st.tt[+r.v.tt] || 0) + 1;
+      if (summarizeAdj(r.v.adj)) st.adjCount++;
+      if (r.files && r.files.length) st.fileCount++;
+    }
+
+    if (doneInMonth) detailRows.push(r);
+  });
+
+  // Sắp xếp chi tiết theo CTV -> Ngày xác minh -> Khu vực -> STT
+  detailRows.sort((a, b) => {
+    const ca = (a.ctv || "zzz").localeCompare(b.ctv || "zzz");
+    if (ca !== 0) return ca;
+    const da = parseVNDate(a.v.ngay) || { d: 0, m: 0, y: 0 };
+    const db = parseVNDate(b.v.ngay) || { d: 0, m: 0, y: 0 };
+    const ta = da.y * 10000 + da.m * 100 + da.d;
+    const tb = db.y * 10000 + db.m * 100 + db.d;
+    if (ta !== tb) return ta - tb;
+    const aa = (a.area || "").localeCompare(b.area || "");
+    if (aa !== 0) return aa;
+    return (+a.stt || 0) - (+b.stt || 0);
+  });
+
+  const ctvSummary = Object.values(ctvMap);
+  const areaSummary = AREAS.filter(a => scope === "all" || String(a.gid) === String(scope)).map(a => {
+    const ar = pool.filter(r => String(r.gid) === String(a.gid) && (!ctvFilter || r.ctv === ctvFilter));
+    const assigned = ar.filter(r => r.ctv).length;
+    const totalDone = ar.filter(isVerified).length;
+    const monthDone = ar.filter(inMonth).length;
+    return {
+      name: a.name,
+      total: ar.length,
+      assigned: assigned,
+      monthDone: monthDone,
+      totalDone: totalDone,
+      remaining: ar.length - totalDone
+    };
+  });
+
+  return { ctvSummary, areaSummary, detailRows };
+}
+
+function openMonthlyReport() {
+  const now = new Date();
+  const curM = now.getMonth() + 1;
+  const curY = now.getFullYear();
+
+  // Thu thập danh sách các năm có trong dữ liệu xác minh + năm hiện tại
+  const yearSet = new Set([curY - 1, curY, curY + 1]);
+  const allPool = AREA_CACHE["all"] ? AREA_CACHE["all"].rows : R;
+  allPool.forEach(r => {
+    if (isVerified(r)) {
+      const d = parseVNDate(r.v.ngay);
+      if (d && d.y) yearSet.add(d.y);
+    }
+  });
+  const years = [...yearSet].sort((a, b) => b - a);
+
+  const monthOpts = Array.from({ length: 12 }, (_, idx) => {
+    const m = idx + 1;
+    return `<option value="${m}"${m === curM ? " selected" : ""}>Tháng ${pad2(m)}</option>`;
+  }).join("");
+  const yearOpts = years.map(y => `<option value="${y}"${y === curY ? " selected" : ""}>Năm ${y}</option>`).join("");
+  const scopeOpts = `<option value="all"${String(CUR_GID) === "all" ? " selected" : ""}>Tất cả (03 khu vực)</option>`
+    + AREAS.map(a => `<option value="${a.gid}"${String(CUR_GID) === String(a.gid) ? " selected" : ""}>Khu vực: ${esc(a.name)}</option>`).join("");
+  const ctvOpts = `<option value="">Tất cả cộng tác viên</option>`
+    + U.map(u => `<option value="${u.u}">${esc(u.n)} (${esc(u.u)})</option>`).join("");
+
+  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
+<span class="lbl">Báo cáo định kỳ theo tháng</span>
+<h3>Xuất báo cáo tháng công việc CTV</h3>
+<p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Tổng hợp kết quả và chi tiết các hồ sơ đã xác minh theo chu kỳ từng tháng của từng cộng tác viên để đối soát, đánh giá và lưu trữ.</p>
+
+<label>1. Chu kỳ báo cáo (Tháng / Năm)
+  <div style="display:flex;gap:8px;margin-top:4px">
+    <select id="rp_m" style="flex:1;min-width:0;margin-top:0" onchange="renderMonthlyPreview()">${monthOpts}</select>
+    <select id="rp_y" style="flex:1;min-width:0;margin-top:0" onchange="renderMonthlyPreview()">${yearOpts}</select>
+  </div>
+</label>
+<label>2. Phạm vi khu vực
+  <select id="rp_scope" onchange="renderMonthlyPreview()">${scopeOpts}</select>
+</label>
+<label>3. Lọc theo cộng tác viên
+  <select id="rp_ctv" onchange="renderMonthlyPreview()">${ctvOpts}</select>
+</label>
+
+<div id="rp_preview" style="margin-top:14px"></div>
+<button type="button" class="cta green" style="width:100%;margin-top:14px;padding:12px" onclick="exportMonthlyReport()">Tải file Excel báo cáo tháng (.xlsx)</button>`;
+
+  renderMonthlyPreview();
+  $("dr").classList.add("o");
+}
+
+function renderMonthlyPreview() {
+  const m = +$("rp_m").value, y = +$("rp_y").value;
+  const scope = $("rp_scope").value, ctvF = $("rp_ctv").value;
+  const { ctvSummary, detailRows } = computeMonthlyReport(m, y, scope, ctvF);
+  const totalAdj = ctvSummary.reduce((s, x) => s + x.adjCount, 0);
+  const totalFiles = ctvSummary.reduce((s, x) => s + x.fileCount, 0);
+  const activeCtv = ctvSummary.filter(x => x.monthDone > 0).length;
+
+  const tblRows = ctvSummary.map(x => `<tr>
+    <td><b>${esc(x.n)}</b><br><span style="color:var(--mut);font-size:11px">${esc(x.u)}</span></td>
+    <td style="text-align:right">${x.assigned.toLocaleString("vi-VN")}</td>
+    <td style="text-align:right;font-weight:600;color:var(--ok)">${x.monthDone.toLocaleString("vi-VN")}</td>
+    <td style="text-align:right">${x.totalDone.toLocaleString("vi-VN")}</td>
+    <td style="text-align:right">${pc(x.totalDone, x.assigned)}</td>
+  </tr>`).join("") || `<tr><td colspan="5" style="color:var(--mut);text-align:center">Chưa có dữ liệu cộng tác viên</td></tr>`;
+
+  $("rp_preview").innerHTML = `<div class="bulk-box">
+    <div><strong>Xem trước kỳ báo cáo Tháng ${pad2(m)}/${y}:</strong></div>
+    <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12.5px">
+      <div class="c">Đã XM trong tháng: <b>${detailRows.length.toLocaleString("vi-VN")}</b></div>
+      <div>CTV có phát sinh XM: <b>${activeCtv}/${ctvSummary.length}</b></div>
+      <div class="b">Hồ sơ có đính chính: <b>${totalAdj.toLocaleString("vi-VN")}</b></div>
+      <div>Hồ sơ có ảnh/tệp: <b>${totalFiles.toLocaleString("vi-VN")}</b></div>
+    </div>
+  </div>
+  <div class="tw" style="margin-top:10px;max-height:240px;overflow:auto">
+    <table class="rpt-tbl">
+      <thead><tr><th>Cộng tác viên</th><th style="text-align:right">Được giao</th><th style="text-align:right">XM tháng ${pad2(m)}</th><th style="text-align:right">Lũy kế</th><th style="text-align:right">Tỷ lệ</th></tr></thead>
+      <tbody>${tblRows}</tbody>
+    </table>
+  </div>
+  <p style="font-size:12px;color:var(--mut);margin:8px 0 0">File Excel xuất ra gồm 3 sheet: <b>1. Tổng hợp theo CTV</b>, <b>2. Tổng hợp theo Khu vực</b> và <b>3. Chi tiết công việc từng CTV trong tháng ${pad2(m)}/${y}</b>.</p>`;
+}
+
+function exportMonthlyReport() {
+  const m = +$("rp_m").value, y = +$("rp_y").value;
+  const scope = $("rp_scope").value, ctvF = $("rp_ctv").value;
+  const period = pad2(m) + "/" + y;
+  const scopeName = scope === "all" ? "TatCa_3KhuVuc" : ((AREAS.find(a => String(a.gid) === String(scope)) || {}).name || "KhuVuc").replace(/[\\/:*?"<>|]/g, "_");
+  const { ctvSummary, areaSummary, detailRows } = computeMonthlyReport(m, y, scope, ctvF);
+
+  // Sheet 1: Tổng hợp theo từng CTV
+  const sh1 = ctvSummary.map((x, idx) => ({
+    "STT": idx + 1,
+    "Kỳ báo cáo": period,
+    "Tài khoản": x.u,
+    "Họ tên CTV": x.n,
+    "Số điện thoại": x.ph,
+    "Tổng hồ sơ được giao": x.assigned,
+    ["Đã XM tháng " + period]: x.monthDone,
+    "Lũy kế đã XM": x.totalDone,
+    "Còn chưa XM": x.remaining,
+    "Tỷ lệ hoàn thành": pc(x.totalDone, x.assigned),
+    "1/ Còn sống (không đổi)": x.tt[1],
+    "2/ Còn sống (điều chỉnh)": x.tt[2],
+    "3/ Đã mất (có báo tử)": x.tt[3],
+    "4/ Đã mất (không báo tử)": x.tt[4],
+    "5/ Đi nơi khác": x.tt[5],
+    "6/ Sai địa chỉ": x.tt[6],
+    "7/ Lý do khác": x.tt[7],
+    "Số HS có đính chính": x.adjCount,
+    "Số HS có ảnh/tệp Drive": x.fileCount
+  }));
+  const sumAssigned = ctvSummary.reduce((s, x) => s + x.assigned, 0);
+  const sumMonth = ctvSummary.reduce((s, x) => s + x.monthDone, 0);
+  const sumTotal = ctvSummary.reduce((s, x) => s + x.totalDone, 0);
+  const sumRem = ctvSummary.reduce((s, x) => s + x.remaining, 0);
+  sh1.push({
+    "STT": "",
+    "Kỳ báo cáo": period,
+    "Tài khoản": "",
+    "Họ tên CTV": "TỔNG CỘNG",
+    "Số điện thoại": "",
+    "Tổng hồ sơ được giao": sumAssigned,
+    ["Đã XM tháng " + period]: sumMonth,
+    "Lũy kế đã XM": sumTotal,
+    "Còn chưa XM": sumRem,
+    "Tỷ lệ hoàn thành": pc(sumTotal, sumAssigned),
+    "1/ Còn sống (không đổi)": ctvSummary.reduce((s, x) => s + x.tt[1], 0),
+    "2/ Còn sống (điều chỉnh)": ctvSummary.reduce((s, x) => s + x.tt[2], 0),
+    "3/ Đã mất (có báo tử)": ctvSummary.reduce((s, x) => s + x.tt[3], 0),
+    "4/ Đã mất (không báo tử)": ctvSummary.reduce((s, x) => s + x.tt[4], 0),
+    "5/ Đi nơi khác": ctvSummary.reduce((s, x) => s + x.tt[5], 0),
+    "6/ Sai địa chỉ": ctvSummary.reduce((s, x) => s + x.tt[6], 0),
+    "7/ Lý do khác": ctvSummary.reduce((s, x) => s + x.tt[7], 0),
+    "Số HS có đính chính": ctvSummary.reduce((s, x) => s + x.adjCount, 0),
+    "Số HS có ảnh/tệp Drive": ctvSummary.reduce((s, x) => s + x.fileCount, 0)
+  });
+
+  // Sheet 2: Tổng hợp theo khu vực
+  const sh2 = areaSummary.map((a, idx) => ({
+    "STT": idx + 1,
+    "Kỳ báo cáo": period,
+    "Khu vực": a.name,
+    "Tổng hồ sơ": a.total,
+    "Đã giao CTV": a.assigned,
+    ["Đã XM tháng " + period]: a.monthDone,
+    "Lũy kế đã XM": a.totalDone,
+    "Chưa xác minh": a.remaining,
+    "Tỷ lệ hoàn thành": pc(a.totalDone, a.total)
+  }));
+  const aTot = areaSummary.reduce((s, a) => s + a.total, 0);
+  const aAsg = areaSummary.reduce((s, a) => s + a.assigned, 0);
+  const aMon = areaSummary.reduce((s, a) => s + a.monthDone, 0);
+  const aDon = areaSummary.reduce((s, a) => s + a.totalDone, 0);
+  sh2.push({
+    "STT": "",
+    "Kỳ báo cáo": period,
+    "Khu vực": "TỔNG CỘNG",
+    "Tổng hồ sơ": aTot,
+    "Đã giao CTV": aAsg,
+    ["Đã XM tháng " + period]: aMon,
+    "Lũy kế đã XM": aDon,
+    "Chưa xác minh": aTot - aDon,
+    "Tỷ lệ hoàn thành": pc(aDon, aTot)
+  });
+
+  // Sheet 3: Chi tiết từng công việc đã làm trong tháng của từng CTV
+  const sh3 = detailRows.length ? detailRows.map((r, idx) => {
+    const v = r.v || {};
+    const adj = v.adj || {};
+    return {
+      "STT": idx + 1,
+      "Kỳ báo cáo": period,
+      "Tài khoản CTV": r.ctv || "admin",
+      "Họ tên CTV": r.ctv ? nm(r.ctv) : "Quản trị viên",
+      "Ngày xác minh": v.ngay || "",
+      "Khu vực": r.area || "",
+      "Phường/Xã": r.w || "",
+      "STT gốc": r.stt || r.i,
+      "Họ và tên người hưởng": r.n || "",
+      "Ngày sinh": r.dob || "",
+      "Địa chỉ cư trú gốc": r.ad || "",
+      "Số điện thoại gốc": r.ph || "",
+      "Mã số BHXH gốc": r.bhxh || "",
+      "Số CCCD gốc": r.c || "",
+      "Tình trạng xác minh": v.tt ? (v.tt + "/ " + TT[v.tt]) : "",
+      "Hình thức xác minh": v.ht ? (v.ht + "/ " + HT[v.ht]) : "",
+      "Nội dung đính chính": summarizeAdj(adj),
+      "Tên người xác minh": v.ten || "",
+      "Ghi chú": v.gc || "",
+      "Link hồ sơ/Ảnh": (r.files || []).join(" | ")
+    };
+  }) : [{ "Thông báo": `Không có hồ sơ nào được xác minh trong tháng ${period} theo bộ lọc đã chọn.` }];
+
+  const fileName = `BaoCaoThang_${pad2(m)}-${y}_${scopeName}.xlsx`;
+
+  if (typeof XLSX !== "undefined") {
+    const wb = XLSX.utils.book_new();
+    const ws1 = XLSX.utils.json_to_sheet(sh1);
+    ws1["!cols"] = [
+      { wch: 6 }, { wch: 11 }, { wch: 14 }, { wch: 24 }, { wch: 14 }, { wch: 16 }, { wch: 16 },
+      { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
+      { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 16 }
+    ];
+    XLSX.utils.book_append_sheet(wb, ws1, "TongHop_CTV");
+
+    const ws2 = XLSX.utils.json_to_sheet(sh2);
+    ws2["!cols"] = [
+      { wch: 6 }, { wch: 11 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 16 }
+    ];
+    XLSX.utils.book_append_sheet(wb, ws2, "TongHop_KhuVuc");
+
+    const ws3 = XLSX.utils.json_to_sheet(sh3);
+    ws3["!cols"] = [
+      { wch: 6 }, { wch: 11 }, { wch: 14 }, { wch: 22 }, { wch: 13 }, { wch: 15 }, { wch: 18 },
+      { wch: 8 }, { wch: 24 }, { wch: 12 }, { wch: 30 }, { wch: 13 }, { wch: 14 }, { wch: 15 },
+      { wch: 30 }, { wch: 28 }, { wch: 34 }, { wch: 20 }, { wch: 28 }, { wch: 36 }
+    ];
+    XLSX.utils.book_append_sheet(wb, ws3, "ChiTiet_CongViec_Thang");
+
+    XLSX.writeFile(wb, fileName);
+  } else {
+    const headers = Object.keys(sh3[0]);
+    const csv = "\uFEFF" + [headers.join(","), ...sh3.map(row => headers.map(h => `"${String(row[h] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName.replace(/\.xlsx$/, ".csv");
+    a.click();
+  }
+}
+
 /* ---------- Quản lý Cộng tác viên (Thêm, Sửa, Khóa, Đặt lại MK) ---------- */
 function us() {
   return areaBanner() + `<h2>Quản lý Cộng tác viên</h2>
@@ -1305,14 +1682,14 @@ function pickCal(inputId, d, m, y) {
   closeAllCals();
 }
 
-/* ---------- Đối chiếu Đúng / Sai 6 trường ---------- */
+/* ---------- Đối chiếu Đúng / Sai 6 trường (Địa chỉ & SĐT lên trên Mã số BHXH) ---------- */
 const CHK_FIELDS = [
+  { key: "dc", label: "Địa chỉ cư trú", origKey: "ad", inputId: "a_d", ph: "Nhập địa chỉ cư trú đúng…" },
+  { key: "sdt", label: "Số điện thoại", origKey: "ph", inputId: "a_s", ph: "Nhập số điện thoại đúng…" },
   { key: "bhxh", label: "Mã số BHXH", origKey: "bhxh", inputId: "a_b", ph: "Nhập Mã số BHXH đúng…" },
   { key: "cccd", label: "Số CCCD", origKey: "c", inputId: "a_c", ph: "Nhập số CCCD đúng…" },
   { key: "ngay", label: "Ngày cấp CCCD", origKey: "nc", inputId: "a_n", ph: "dd/mm/yyyy", isDate: true },
-  { key: "noi", label: "Nơi cấp CCCD", origKey: "noc", inputId: "a_o", ph: "Nhập nơi cấp đúng…" },
-  { key: "dc", label: "Địa chỉ cư trú", origKey: "ad", inputId: "a_d", ph: "Nhập địa chỉ cư trú đúng…" },
-  { key: "sdt", label: "Số điện thoại", origKey: "ph", inputId: "a_s", ph: "Nhập số điện thoại đúng…" }
+  { key: "noi", label: "Nơi cấp CCCD", origKey: "noc", inputId: "a_o", ph: "Nhập nơi cấp đúng…" }
 ];
 let CHK_STATE = {};
 
