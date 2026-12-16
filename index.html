@@ -56,6 +56,12 @@ nav a.on{border-color:var(--red);font-weight:400}
 .login-status.err{background:rgba(213,0,28,.08);border:1px solid rgba(213,0,28,.35);color:var(--red)}
 .spin{width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:rot .7s linear infinite;flex-shrink:0}
 @keyframes rot{to{transform:rotate(360deg)}}
+.pw-wrap{position:relative;margin-bottom:14px}
+.pw-wrap input{width:100%;padding-right:42px;margin-bottom:0!important}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:3px}
+.pw-eye:hover{color:var(--fg);background:var(--soft)}
+.req{color:var(--red);font-weight:700;margin-left:2px}
+.err-field{border-color:var(--red)!important;box-shadow:0 0 0 2px rgba(213,0,28,.15)}
 
 /* Hộp chờ tải dữ liệu */
 .wait-box{padding:28px 20px;border:1px solid var(--line);background:var(--soft);border-radius:4px;text-align:center;margin:12px 0}
@@ -146,7 +152,12 @@ footer .copy{margin-top:4px;font-weight:500;color:var(--fg)}
   <div class="lg">
     <h2>Đăng nhập hệ thống</h2>
     <input id="lu" placeholder="Tên đăng nhập" autocomplete="username" style="width:100%;margin-bottom:10px">
-    <input id="lp" type="password" placeholder="Mật khẩu" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()" style="width:100%;margin-bottom:14px">
+    <div class="pw-wrap">
+      <input id="lp" type="password" placeholder="Mật khẩu" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+      <button type="button" id="eyeBtn" class="pw-eye" onclick="toggleLoginPw()" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">
+        <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
     <button id="btnLogin" class="cta" style="width:100%" onclick="login()">Đăng nhập</button>
     <div id="le" hidden></div>
   </div>
@@ -230,8 +241,43 @@ function isMissingPhone(ph) {
   return !d || /^0+$/.test(d) || d.length < 7;
 }
 
-/* ---------- Bộ nhớ đệm bền vững IndexedDB (v2 - tự làm sạch dữ liệu cũ) ---------- */
-const IDB_NAME = "bhxh_xm_db_v2";
+function toggleLoginPw() {
+  const inp = $("lp"), btn = $("eyeBtn"), ic = $("eyeIcon");
+  if (!inp) return;
+  const show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  if (btn) {
+    btn.title = show ? "Ẩn mật khẩu" : "Hiện mật khẩu";
+    btn.setAttribute("aria-label", btn.title);
+  }
+  if (ic) {
+    ic.innerHTML = show
+      ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>'
+      : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+  }
+}
+
+/* Khóa sắp xếp tuổi tăng dần theo ngày sinh (lớn tuổi nhất lên trên cùng) */
+function dobSortKey(dob) {
+  const s = String(dob || "").trim();
+  let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m) return (+m[3]) * 10000 + (+m[2]) * 100 + (+m[1]);
+  m = s.match(/^(\d{1,2})[\/\-](\d{4})$/);
+  if (m) return (+m[2]) * 10000 + (+m[1]) * 100 + 1;
+  m = s.match(/^(\d{4})$/);
+  if (m) return (+m[1]) * 10000 + 101;
+  return 99999999;
+}
+function sortOldestFirst(arr) {
+  return arr.sort((a, b) => {
+    const ka = dobSortKey(a.dob), kb = dobSortKey(b.dob);
+    if (ka !== kb) return ka - kb;
+    return (+a.stt || 0) - (+b.stt || 0);
+  });
+}
+
+/* ---------- Bộ nhớ đệm bền vững IndexedDB (v3 - tự đồng bộ thứ tự tuổi mới) ---------- */
+const IDB_NAME = "bhxh_xm_db_v3";
 function idbOpen() {
   return new Promise(resolve => {
     try {
@@ -414,7 +460,7 @@ async function saveToLocalCache() {
 }
 
 function applyDataset(d, gidKey) {
-  const rows = unpackRows(d);
+  const rows = sortOldestFirst(unpackRows(d));
   R = rows;
   if (d.users) U = d.users;
   if (d.areas && d.areas.length) AREAS = d.areas;
@@ -477,12 +523,13 @@ async function prefetchAdminAllAreas(areasList) {
     let latestUsers = U;
     let latestVer = CLIENT_DATA_VER;
     results.forEach(item => {
-      const unpacked = unpackRows(item.data);
+      const unpacked = sortOldestFirst(unpackRows(item.data));
       if (item.data.users) latestUsers = item.data.users;
       if (item.data.dataVer) latestVer = String(item.data.dataVer);
       AREA_CACHE[item.gid] = { rows: unpacked, users: latestUsers };
       merged = merged.concat(unpacked);
     });
+    sortOldestFirst(merged);
     U = latestUsers;
     CLIENT_DATA_VER = latestVer;
     AREA_CACHE["all"] = { rows: merged, users: latestUsers };
@@ -1559,9 +1606,31 @@ function us() {
 
 async function addU() {
   const n = $("nn").value.trim(), u = $("nu").value.trim().toLowerCase(), p = $("np").value, t = $("nt").value.trim(), m = $("um");
-  if (!n || !u || p.length < 3) return m.textContent = "Nhập họ tên, tên đăng nhập và mật khẩu từ 3 ký tự";
-  m.textContent = "Đang thêm CTV…"; showBar();
-  try { await api("createUser", { n, u, p, ph: t }); await reload(0, false); } catch (e) { m.textContent = cleanErr(e); } finally { hideBar(); }
+  if (!n || !u || p.length < 3) {
+    m.className = "sx";
+    return m.textContent = "Nhập họ tên, tên đăng nhập và mật khẩu từ 3 ký tự";
+  }
+  m.className = "lbl";
+  m.textContent = "Đang thêm CTV…";
+  showBar();
+  try {
+    await api("createUser", { n, u, p, ph: t });
+    if (!U.some(x => x.u === u)) {
+      U.push({ u, n, ph: t, lock: 0 });
+    }
+    Object.values(AREA_CACHE).forEach(c => {
+      if (c) c.users = U;
+    });
+    await saveToLocalCache();
+    render();
+    if ($("um")) {
+      $("um").className = "ok";
+      $("um").textContent = `Đã thêm và đồng bộ ngay CTV "${n}" (${u})`;
+    }
+  } catch (e) {
+    m.className = "sx";
+    m.textContent = cleanErr(e);
+  } finally { hideBar(); }
 }
 
 function editU(u) {
@@ -1611,7 +1680,18 @@ async function saveEditU(u) {
   }
 }
 
-async function lockU(u, f) { showBar(); try { await api("setLock", u, f); await reload(0, false); } catch (e) { warn(e); } finally { hideBar(); } }
+async function lockU(u, f) {
+  showBar();
+  try {
+    await api("setLock", u, f);
+    const hit = U.find(x => x.u === u);
+    if (hit) hit.lock = f ? 1 : 0;
+    Object.values(AREA_CACHE).forEach(c => { if (c) c.users = U; });
+    await saveToLocalCache();
+    render();
+  } catch (e) { warn(e); }
+  finally { hideBar(); }
+}
 
 function pw(u) {
   $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button><h3>${u ? "Đặt lại mật khẩu: " + esc(nm(u)) : "Đổi mật khẩu"}</h3>${u ? "" : '<label>Mật khẩu hiện tại<input id="p0" type="password"></label>'}<label>Mật khẩu mới (từ 3 ký tự)<input id="p1" type="password"></label><p id="er" class="sx"></p><button class="cta" onclick="pwSave(${u ? "'" + esc(u) + "'" : "null"})">Lưu</button>`;
@@ -1810,14 +1890,14 @@ function op(uid) {
   $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
 <span class="lbl">${esc(r.area)} · STT ${r.stt || r.i} · ${esc(r.t)}</span>
 <h3>${esc(r.n)}</h3>${tag(r, me && me.role === "admin")}
-<div style="margin-top:12px">${row("Ngày sinh / Giới tính", r.dob + " · " + r.sex)}${row("Phường/Xã", r.w)}${row("CTV phụ trách", nm(r.ctv))}</div>
+<div style="margin-top:12px">${row("Ngày sinh / Giới tính", r.dob + " · " + r.sex)}${row("Phường/Xã", r.w)}${row("Khu vực", r.area)}${row("CTV phụ trách", nm(r.ctv))}</div>
 
 <h4>Đối chiếu thông tin (Chọn Đúng / Sai để đính chính)</h4>
 ${chkHtml}
 
 <h4>Thông tin xác minh</h4>
-<label>Tình trạng (chọn 1 trong 7)
-  <select id="f_tt">${opt(TT, v.tt)}</select>
+<label>Tình trạng (chọn 1 trong 7) <span class="req">*</span>
+  <select id="f_tt" required onchange="this.classList.remove('err-field')">${opt(TT, v.tt)}</select>
 </label>
 <label>Ngày xác minh (ngày/tháng/năm)
   <div class="vdate-wrap">
@@ -1826,8 +1906,8 @@ ${chkHtml}
     <button type="button" class="vdate-btn" onclick="$('f_n').value=todayVN()">Hôm nay</button>
   </div>
 </label>
-<label>Hình thức xác minh (chọn 1 trong 4)
-  <select id="f_h">${opt(HT, v.ht)}</select>
+<label>Hình thức xác minh (chọn 1 trong 4) <span class="req">*</span>
+  <select id="f_h" required onchange="this.classList.remove('err-field')">${opt(HT, v.ht)}</select>
 </label>
 <label>Tên người xác minh
   <input id="f_t" value="${esc(v.ten)}">
@@ -1855,10 +1935,24 @@ ${chkHtml}
 async function save(uid) {
   const r = R.find(x => x.uid === uid); if (!r) return;
   const g = id => ($(id) ? $(id).value.trim() : "");
-  const tt = +g("f_tt"), e = $("er");
+  const tt = +g("f_tt"), ht = +g("f_h"), e = $("er");
   const ngayXM = g("f_n");
-  if (!tt || !ngayXM || !g("f_h") || !g("f_t")) {
-    return e.textContent = "Cần nhập: tình trạng, ngày xác minh, hình thức và tên người xác minh";
+  if ($("f_tt")) $("f_tt").classList.toggle("err-field", !tt);
+  if ($("f_h")) $("f_h").classList.toggle("err-field", !ht);
+  if (!tt && !ht) {
+    if ($("f_tt")) $("f_tt").focus();
+    return e.textContent = "Vui lòng bắt buộc chọn Tình trạng (1 trong 7) và Hình thức xác minh (1 trong 4)";
+  }
+  if (!tt) {
+    if ($("f_tt")) $("f_tt").focus();
+    return e.textContent = "Vui lòng bắt buộc chọn Tình trạng (1 trong 7) trước khi xác minh";
+  }
+  if (!ht) {
+    if ($("f_h")) $("f_h").focus();
+    return e.textContent = "Vui lòng bắt buộc chọn Hình thức xác minh (1 trong 4) trước khi xác minh";
+  }
+  if (!ngayXM || !g("f_t")) {
+    return e.textContent = "Cần nhập đầy đủ: ngày xác minh và tên người xác minh";
   }
   if (!parseVNDate(ngayXM)) {
     return e.textContent = "Ngày xác minh phải đúng định dạng ngày/tháng/năm (vd: " + todayVN() + ")";
