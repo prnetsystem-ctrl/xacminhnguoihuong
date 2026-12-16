@@ -108,7 +108,7 @@ td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.r
 #dr .x{float:right;background:none;border:0;font-size:26px;color:var(--fg);cursor:pointer}#dr label{display:block;font-size:12px;color:var(--mut);margin-top:12px}#dr label select,#dr label input{display:block;width:100%;margin-top:4px;color:var(--fg)}
 .r2{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:6px 0;border-top:1px solid var(--line)}.r2 b{text-align:right;font-weight:500}
 
-/* Đối chiếu Đúng/Sai từng trường */
+/* Đối chiếu Đúng/Sửa từng trường */
 .chk-item{border:1px solid var(--line);border-radius:3px;padding:10px 12px;margin-top:8px;background:var(--soft)}
 .chk-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .chk-info{flex:1;min-width:170px}
@@ -2077,7 +2077,7 @@ function pickCal(inputId, d, m, y) {
   closeAllCals();
 }
 
-/* ---------- Đối chiếu Đúng / Sai 6 trường (Địa chỉ & SĐT lên trên Mã số BHXH) ---------- */
+/* ---------- Đối chiếu Đúng / Sửa 6 trường (Địa chỉ & SĐT lên trên Mã số BHXH) ---------- */
 const CHK_FIELDS = [
   { key: "dc", label: "Địa chỉ cư trú", origKey: "ad", inputId: "a_d", ph: "Nhập địa chỉ cư trú đúng…" },
   { key: "sdt", label: "Số điện thoại", origKey: "ph", inputId: "a_s", ph: "Nhập số điện thoại đúng…" },
@@ -2223,7 +2223,7 @@ function op(uid) {
         <div class="chk-info"><small>${f.label}</small><b>${esc(origVal)}</b></div>
         <div class="yn">
           <button type="button" id="chk_ok_${f.key}" class="${isOk ? "on-ok" : ""}" onclick="setChk('${f.key}',true)">✓ Đúng</button>
-          <button type="button" id="chk_no_${f.key}" class="${!isOk ? "on-no" : ""}" onclick="setChk('${f.key}',false)">✕ Sai</button>
+          <button type="button" id="chk_no_${f.key}" class="${!isOk ? "on-no" : ""}" onclick="setChk('${f.key}',false)">✎ Sửa</button>
         </div>
       </div>
       ${qHtml}
@@ -2236,7 +2236,7 @@ function op(uid) {
 <h3>${esc(r.n)}</h3>${tag(r, me && me.role === "admin")}
 <div style="margin-top:12px">${row("Ngày sinh / Giới tính", r.dob + " · " + r.sex)}${row("Phường/Xã", r.w)}${row("Khu vực", r.area)}${row("CTV phụ trách", nm(r.ctv))}</div>
 
-<h4>Đối chiếu thông tin (Chọn Đúng / Sai để đính chính)</h4>
+<h4>Đối chiếu thông tin (Chọn Đúng / Sửa để đính chính)</h4>
 ${chkHtml}
 
 <h4>Thông tin xác minh</h4>
@@ -2315,10 +2315,10 @@ async function save(uid) {
   const anyWrong = Object.values(CHK_STATE).some(v => v === false);
   const anyAdjVal = Object.values(adj).some(x => x);
   if (anyWrong && !anyAdjVal) {
-    return e.textContent = "Bạn đã chọn 'Sai' ở thông tin đối chiếu, vui lòng nhập nội dung đính chính";
+    return e.textContent = "Bạn đã chọn 'Sửa' ở thông tin đối chiếu, vui lòng nhập nội dung đính chính";
   }
   if (tt === 2 && !anyAdjVal) {
-    return e.textContent = "Tình trạng 2 cần chọn 'Sai' và nhập ít nhất một thông tin đính chính";
+    return e.textContent = "Tình trạng 2 cần chọn 'Sửa' và nhập ít nhất một thông tin đính chính";
   }
   if (tt === 7 && !g("f_g")) {
     return e.textContent = "Lý do khác: vui lòng ghi rõ ở cột ghi chú";
