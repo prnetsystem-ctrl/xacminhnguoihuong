@@ -46,7 +46,8 @@ nav a.on{border-color:var(--red);font-weight:400}
 .area-sel{border:1px solid var(--red);color:var(--fg);background:var(--soft);padding:7px 10px;font-size:13px;font-weight:500;border-radius:3px;min-width:175px}
 
 /* Màn hình đăng nhập */
-.hero{background:linear-gradient(120deg,rgba(1,2,5,.62) 0%,rgba(1,2,5,.36) 55%,rgba(1,2,5,.58) 100%),url("https://i.ibb.co/VprSWJFC/Couple-Walking-in-Nature-scaled-e1787754961111.jpg") center/cover no-repeat var(--hero);color:#fff;padding:64px 32px;min-height:100vh}
+.hero{background:linear-gradient(120deg,rgba(1,2,5,.62) 0%,rgba(1,2,5,.36) 55%,rgba(1,2,5,.58) 100%),url("https://i.ibb.co/VprSWJFC/Couple-Walking-in-Nature-scaled-e1787754961111.jpg") center/cover no-repeat var(--hero);color:#fff;padding:64px 32px 24px;min-height:100vh;display:flex;flex-direction:column}
+.login-ft{margin-top:auto;padding:36px 0 4px;border-top:0;text-align:center;font-size:13px;font-weight:500;color:rgba(255,255,255,.92);text-shadow:0 1px 6px rgba(0,0,0,.65)}
 .hero small,.lbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}.hero small{color:#e5e7eb;text-shadow:0 1px 4px rgba(0,0,0,.55)}
 .hero h1{font-size:clamp(30px,5vw,54px);line-height:1.08;margin:12px 0 36px;font-weight:600;max-width:760px;text-shadow:0 2px 12px rgba(0,0,0,.45)}.hero h1 em{font-style:normal;color:var(--red)}
 .lg{max-width:440px;background:var(--bg);color:var(--fg);padding:28px;border-radius:4px;box-shadow:0 12px 36px rgba(0,0,0,.35)}.lg h2{margin:0 0 16px}
@@ -154,6 +155,7 @@ footer .copy{margin-top:4px;font-weight:500;color:var(--fg)}
       <div>• Cộng tác viên tạm (CTV): <code>ctv</code> / <code>ctv</code></div>
     </div>
   </div>
+  <footer class="login-ft">® Bản quyền thuộc về BĐTT Phú Thọ - TP.HCM</footer>
 </section>
 
 <div id="app" hidden>
@@ -226,6 +228,11 @@ function isMissingAddress(ad) {
   const adminSeg = /^(?:(?:phường|p\.?|xã|x\.?|thị\s*trấn|tt\.?|quận|q\.?|huyện|h\.?|thành\s*phố|tp\.?|tỉnh)\s*[\wÀ-ỹ0-9.\s]*|(?:tp\.?\s*hcm|tphcm|hồ\s*chí\s*minh|ho\s*chi\s*minh))$/i;
   const remain = parts.filter(p => !adminSeg.test(p));
   return remain.length === 0;
+}
+
+function isMissingPhone(ph) {
+  const d = String(ph || "").replace(/\D/g, "");
+  return !d || /^0+$/.test(d) || d.length < 7;
 }
 
 /* ---------- Bộ nhớ đệm bền vững IndexedDB (v2 - tự làm sạch dữ liệu cũ) ---------- */
@@ -664,7 +671,7 @@ function render() {
 function areaBanner() {
   const opts = [{ gid: "all", name: "Tất cả (03 khu vực)" }, ...AREAS];
   const admBtn = (me && me.role === "admin")
-    ? `<button type="button" class="cta teal" style="padding:5px 12px;font-size:12px" onclick="openMonthlyReport()" title="Xuất báo cáo chi tiết công việc theo tháng của từng cộng tác viên">Xuất báo cáo tháng</button>`
+    ? `<button type="button" class="cta green" style="padding:5px 12px;font-size:12px" onclick="openMonthlyReport()" title="Xuất báo cáo chi tiết công việc theo tháng của từng cộng tác viên">Xuất báo cáo tháng</button>`
     : "";
   return `<div class="banner">
     <div>Khu vực đang chọn: <strong>${esc(CUR_AREA)}</strong> · Tổng <b>${R.length.toLocaleString("vi-VN")}</b> hồ sơ</div>
@@ -730,7 +737,12 @@ function ls() {
   <select id="fa" onchange="fillTable()" title="Lọc theo mức độ đầy đủ của địa chỉ chi tiết">
     <option value="">Mọi địa chỉ</option>
     <option value="full">Đầy đủ địa chỉ</option>
-    <option value="miss">Thiếu địa chỉ (chỉ Phường/Quận)</option>
+    <option value="miss">Thiếu địa chỉ</option>
+  </select>
+  <select id="fp" onchange="fillTable()" title="Lọc theo tình trạng số điện thoại">
+    <option value="">Mọi điện thoại</option>
+    <option value="full">Đủ</option>
+    <option value="miss">Thiếu</option>
   </select>
   <select id="fw" onchange="fillTable()"><option value="">Tất cả phường/xã</option>${W.map(w => `<option>${esc(w)}</option>`).join("")}</select>
   <button type="button" class="cta green" style="padding:8px 14px;font-size:12.5px" onclick="exportExcel()" title="Xuất danh sách hiện tại ra file Excel">Xuất Excel</button>
@@ -743,10 +755,6 @@ ${adm ? `<div class="tools" style="background:var(--soft);padding:10px 12px;bord
   </select>
   <button class="cta" onclick="assign()">Giao đã chọn</button>
   <button type="button" class="cta blue" onclick="openBulkAssign()" title="Dán danh sách STT, tên hoặc CCCD để đối chiếu và giao hàng loạt">Giao nhanh theo danh sách</button>
-  <div style="display:inline-flex;align-items:center;gap:4px">
-    <input type="number" id="pickN" value="50" min="1" max="5000" style="width:78px;min-width:0;padding:8px" title="Số lượng hồ sơ chưa giao muốn chọn nhanh">
-    <button type="button" class="tg" onclick="pickUnassignedN()" title="Tự động chọn N hồ sơ chưa giao đầu tiên trong bộ lọc hiện tại">Chọn nhanh chưa giao</button>
-  </div>
   <span id="sc" class="lbl"></span>
   <span id="am" class="ok"></span>
 </div>` : ""}
@@ -754,12 +762,13 @@ ${adm ? `<div class="tools" style="background:var(--soft);padding:10px 12px;bord
 }
 
 function fillTable() {
-  const q = ($("q").value || "").toLowerCase(), fc = $("fc") ? $("fc").value : "", fs = $("fs") ? $("fs").value : "", fa = $("fa") ? $("fa").value : "", fw = $("fw").value, adm = me.role === "admin", rs = tab === "rs", isAll = String(CUR_GID) === "all";
+  const q = ($("q").value || "").toLowerCase(), fc = $("fc") ? $("fc").value : "", fs = $("fs") ? $("fs").value : "", fa = $("fa") ? $("fa").value : "", fp = $("fp") ? $("fp").value : "", fw = $("fw").value, adm = me.role === "admin", rs = tab === "rs", isAll = String(CUR_GID) === "all";
   vis = base().filter(r =>
     (!q || (r.n + " " + r.bhxh + " " + r.ad + " " + r.c + " " + r.ph).toLowerCase().includes(q)) &&
     (!fc || (fc == "_" ? !r.ctv : r.ctv == fc)) &&
     (!fs || (fs === "d" ? isVerified(r) : fs === "n" ? !isVerified(r) : fs.startsWith("tt:") ? (isVerified(r) && +r.v.tt === +fs.slice(3)) : true)) &&
     (!fa || (fa == "miss" ? r.missAd : !r.missAd)) &&
+    (!fp || (fp == "miss" ? isMissingPhone(r.ph) : !isMissingPhone(r.ph))) &&
     (!fw || r.w == fw) &&
     (!rs || isVerified(r))
   );
@@ -770,22 +779,6 @@ function fillTable() {
 
 function tk(uid, on) { on ? sel.add(uid) : sel.delete(uid); if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size; }
 function selAll(on) { vis.forEach(r => on ? sel.add(r.uid) : sel.delete(r.uid)); fillTable(); }
-
-function pickUnassignedN() {
-  const n = Math.max(1, parseInt($("pickN").value, 10) || 50);
-  let added = 0;
-  for (let i = 0; i < vis.length && added < n; i++) {
-    if (!vis[i].ctv && !sel.has(vis[i].uid)) {
-      sel.add(vis[i].uid);
-      added++;
-    }
-  }
-  fillTable();
-  if ($("am")) {
-    $("am").className = "ok";
-    $("am").textContent = added ? `Đã chọn thêm ${added} hồ sơ chưa giao` : "Không còn hồ sơ chưa giao trong bộ lọc này";
-  }
-}
 
 async function assign() {
   const u = $("as") ? $("as").value : "";
