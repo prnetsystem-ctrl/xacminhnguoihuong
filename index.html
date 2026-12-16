@@ -120,6 +120,11 @@ td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.r
 .yn button.on-no{background:var(--red);border-color:var(--red);color:#fff}
 .chk-fix{margin-top:8px}
 .chk-fix input{width:100%;background:var(--bg);border:1px solid var(--red);font-size:13.5px;padding:8px 10px}
+.qopts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.qopts span{font-size:11.5px;color:var(--mut)}
+.qopt{padding:4px 10px;font-size:12px;border-radius:2px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-weight:500}
+.qopt:hover{border-color:var(--blue);color:var(--blue)}
+.qopt.on{background:var(--blue);border-color:var(--blue);color:#fff}
 
 /* Chọn ngày Việt hóa dd/mm/yyyy */
 .vdate-wrap{display:flex;gap:6px;align-items:center;margin-top:4px;position:relative}
@@ -2079,9 +2084,25 @@ const CHK_FIELDS = [
   { key: "bhxh", label: "Mã số BHXH", origKey: "bhxh", inputId: "a_b", ph: "Nhập Mã số BHXH đúng…" },
   { key: "cccd", label: "Số CCCD", origKey: "c", inputId: "a_c", ph: "Nhập số CCCD đúng…" },
   { key: "ngay", label: "Ngày cấp CCCD", origKey: "nc", inputId: "a_n", ph: "dd/mm/yyyy", isDate: true },
-  { key: "noi", label: "Nơi cấp CCCD", origKey: "noc", inputId: "a_o", ph: "Nhập nơi cấp đúng…" }
+  { key: "noi", label: "Nơi cấp CCCD", origKey: "noc", inputId: "a_o", ph: "Nhập hoặc chọn nhanh nơi cấp…", quickOpts: ["Cục Cảnh sát", "BCA"] }
 ];
 let CHK_STATE = {};
+
+function syncQuickOpt(key, val) {
+  const wrap = $("qopts_" + key);
+  if (!wrap) return;
+  const cur = String(val || "").trim();
+  wrap.querySelectorAll(".qopt").forEach(btn => {
+    btn.classList.toggle("on", !CHK_STATE[key] && btn.dataset.val === cur);
+  });
+}
+
+function pickQuickOpt(key, inputId, val) {
+  if (CHK_STATE[key] !== false) setChk(key, false);
+  const inp = $(inputId);
+  if (inp) inp.value = val;
+  syncQuickOpt(key, val);
+}
 
 function setChk(key, isOk) {
   CHK_STATE[key] = isOk;
@@ -2089,6 +2110,11 @@ function setChk(key, isOk) {
   if (bOk) bOk.className = isOk ? "on-ok" : "";
   if (bNo) bNo.className = !isOk ? "on-no" : "";
   if (box) box.hidden = isOk;
+  const f = CHK_FIELDS.find(x => x.key === key);
+  if (f && f.quickOpts) {
+    const inp = $(f.inputId);
+    syncQuickOpt(key, isOk ? "" : (inp ? inp.value : ""));
+  }
   const anyWrong = Object.values(CHK_STATE).some(v => v === false);
   const ftt = $("f_tt");
   if (ftt) {
@@ -2186,9 +2212,12 @@ function op(uid) {
     const isOk = CHK_STATE[f.key];
     const origVal = r[f.origKey] || "—";
     const adjVal = A[f.key] || "";
+    const qHtml = f.quickOpts
+      ? `<div class="qopts" id="qopts_${f.key}"><span>Chọn nhanh:</span>${f.quickOpts.map(optVal => `<button type="button" class="qopt${!isOk && adjVal === optVal ? " on" : ""}" data-val="${esc(optVal)}" onclick="pickQuickOpt('${f.key}','${f.inputId}','${esc(optVal)}')">${esc(optVal)}</button>`).join("")}</div>`
+      : "";
     const fixInput = f.isDate
       ? `<div class="vdate-wrap"><input type="text" id="${f.inputId}" value="${esc(adjVal)}" placeholder="dd/mm/yyyy" maxlength="10" oninput="fmtVNInput(this)"><button type="button" class="vdate-btn" onclick="toggleCal('${f.inputId}',this)">📅 Lịch</button></div>`
-      : `<input id="${f.inputId}" value="${esc(adjVal)}" placeholder="${f.ph}">`;
+      : `<input id="${f.inputId}" value="${esc(adjVal)}" placeholder="${f.ph}"${f.quickOpts ? ` oninput="syncQuickOpt('${f.key}',this.value)"` : ""}>`;
     return `<div class="chk-item">
       <div class="chk-top">
         <div class="chk-info"><small>${f.label}</small><b>${esc(origVal)}</b></div>
@@ -2197,6 +2226,7 @@ function op(uid) {
           <button type="button" id="chk_no_${f.key}" class="${!isOk ? "on-no" : ""}" onclick="setChk('${f.key}',false)">✕ Sai</button>
         </div>
       </div>
+      ${qHtml}
       <div class="chk-fix" id="chk_fix_${f.key}" ${isOk ? "hidden" : ""}>${fixInput}</div>
     </div>`;
   }).join("");
