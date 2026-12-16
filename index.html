@@ -41,6 +41,12 @@ nav a.on{border-color:var(--red);font-weight:400}
 .area-assign-info strong{color:var(--fg)}
 .area-assign-next{display:inline-block;padding:1px 7px;border-radius:2px;background:rgba(29,78,216,.1);color:var(--blue);font-weight:500;font-size:11.5px}
 .area-ctv-list{margin-top:4px;font-size:11.5px;color:var(--mut);line-height:1.5}
+.prog i.blue{background:var(--blue)}
+.dr-kpi{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:3px;margin:12px 0}
+.dr-kpi div{padding:10px 12px;border-right:1px solid var(--line)}
+.dr-kpi div:last-child{border-right:0}
+.dr-kpi small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.dr-kpi b{font-size:18px;font-weight:600}
 .rpt-tbl{width:100%;min-width:0!important;font-size:12px;border-collapse:collapse}
 .rpt-tbl th,.rpt-tbl td{padding:7px 8px;border-top:1px solid var(--line)}
 .rpt-tbl th{font-size:10.5px}
@@ -778,56 +784,146 @@ function areaBanner() {
   </div>`;
 }
 
+function getAreaAssignMetrics(gid, name) {
+  const pool = (AREA_CACHE[String(gid)] && AREA_CACHE[String(gid)].rows)
+    ? AREA_CACHE[String(gid)].rows
+    : R.filter(r => String(r.gid) === String(gid));
+  const done = pool.filter(isVerified).length;
+  const assignedRows = pool.filter(r => r.ctv);
+  const assigned = assignedRows.length;
+
+  let maxStt = -1, maxRow = null, maxAreaStt = 0;
+  for (let i = 0; i < pool.length; i++) {
+    const sNum = +pool[i].stt;
+    if (!isNaN(sNum) && sNum > maxAreaStt) maxAreaStt = sNum;
+  }
+
+  const byCtv = {};
+  for (let i = 0; i < assignedRows.length; i++) {
+    const row = assignedRows[i];
+    const sNum = +row.stt;
+    if (!isNaN(sNum) && sNum > maxStt) {
+      maxStt = sNum;
+      maxRow = row;
+    }
+    if (!byCtv[row.ctv]) byCtv[row.ctv] = { ctv: row.ctv, cnt: 0, done: 0, min: Infinity, max: -1 };
+    byCtv[row.ctv].cnt++;
+    if (isVerified(row)) byCtv[row.ctv].done++;
+    if (!isNaN(sNum)) {
+      if (sNum < byCtv[row.ctv].min) byCtv[row.ctv].min = sNum;
+      if (sNum > byCtv[row.ctv].max) byCtv[row.ctv].max = sNum;
+    }
+  }
+
+  const ctvEntries = Object.values(byCtv).sort((x, y) => x.min - y.min);
+  const nextStt = !assigned ? 1 : (maxStt > 0 && maxStt < maxAreaStt ? maxStt + 1 : 0);
+
+  return {
+    gid: String(gid),
+    name: name,
+    total: pool.length,
+    done: done,
+    assigned: assigned,
+    unassigned: pool.length - assigned,
+    maxStt: maxStt,
+    maxRow: maxRow,
+    maxAreaStt: maxAreaStt,
+    nextStt: nextStt,
+    ctvEntries: ctvEntries
+  };
+}
+
+function openAreaAssignDetail(gid) {
+  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
+  const areaObj = AREAS.find(a => String(a.gid) === String(gid));
+  if (!areaObj) return;
+  const m = getAreaAssignMetrics(areaObj.gid, areaObj.name);
+
+  // Lịch sử các đợt giao của riêng khu vực này
+  const areaLogs = (ASSIGN_LOGS || []).filter(l => String(l.gid) === m.gid || l.area === m.name);
+
+  const frontierHtml = !m.assigned
+    ? `<div class="bulk-box"><div>Trạng thái: <strong>Chưa giao hồ sơ nào</strong></div><div style="margin-top:6px"><span class="area-assign-next">Gợi ý: Giao mới từ STT 1</span></div></div>`
+    : `<div class="bulk-box">
+        <div>Đã giao tới: <strong>STT ${m.maxStt > 0 ? m.maxStt.toLocaleString("vi-VN") : "—"}</strong> / ${m.maxAreaStt.toLocaleString("vi-VN")}</div>
+        <div style="margin-top:4px">Người nhận gần nhất (STT lớn nhất): <strong>${esc(nm(m.maxRow ? m.maxRow.ctv : ""))}</strong>${m.maxRow ? ` (<code>${esc(m.maxRow.ctv)}</code>)` : ""}</div>
+        <div style="margin-top:6px">${m.nextStt ? `<span class="area-assign-next">Gợi ý giao tiếp từ STT ${m.nextStt.toLocaleString("vi-VN")}</span>` : `<span class="area-assign-next" style="background:rgba(10,122,61,.12);color:var(--ok)">Đã giao tới STT cuối</span>`}</div>
+      </div>`;
+
+  const logsHtml = areaLogs.length
+    ? `<div class="tw" style="margin-top:8px"><table class="rpt-tbl"><thead><tr><th>Đợt</th><th>Ngày giao</th><th>Cộng tác viên</th><th style="text-align:right">SL</th><th>Khoảng STT</th></tr></thead><tbody>${areaLogs.map((l, idx) => {
+        const rg = (l.fromStt != null && l.toStt != null && l.fromStt !== "" && l.toStt !== "")
+          ? (String(l.fromStt) === String(l.toStt) ? `STT ${esc(l.fromStt)}` : `${esc(l.fromStt)} – ${esc(l.toStt)}`)
+          : "—";
+        return `<tr><td>Lần ${idx + 1}</td><td>${esc(l.ts || l.date || "—")}</td><td><b>${esc(nm(l.ctv))}</b><br><span style="color:var(--mut);font-size:11px">${esc(l.ctv)}</span></td><td style="text-align:right"><b>${(+l.count || 0).toLocaleString("vi-VN")}</b></td><td class="mono">${rg}</td></tr>`;
+      }).join("")}</tbody></table></div>`
+    : `<p style="font-size:12.5px;color:var(--mut);margin:6px 0 0">Chưa có nhật ký từng đợt giao cho khu vực này.</p>`;
+
+  const ctvRowsHtml = m.ctvEntries.length
+    ? `<div class="tw" style="margin-top:8px"><table class="rpt-tbl"><thead><tr><th>Cộng tác viên</th><th>Khoảng STT</th><th style="text-align:right">Được giao</th><th style="text-align:right">Đã XM</th></tr></thead><tbody>${m.ctvEntries.map(c => {
+        const rg = (c.min <= c.max && c.max > 0) ? (c.min === c.max ? `STT ${c.min}` : `STT ${c.min}–${c.max}`) : "—";
+        return `<tr class="row" onclick="openAreaCtvQuick('${m.gid}','${esc(c.ctv)}')" title="Bấm để xem danh sách hồ sơ của ${esc(nm(c.ctv))} tại ${esc(m.name)}"><td><b>${esc(nm(c.ctv))}</b><br><span style="color:var(--mut);font-size:11px">${esc(c.ctv)}</span></td><td class="mono">${rg}</td><td style="text-align:right"><b>${c.cnt.toLocaleString("vi-VN")}</b></td><td style="text-align:right">${c.done.toLocaleString("vi-VN")} (${pc(c.done, c.cnt)})</td></tr>`;
+      }).join("")}</tbody></table></div>`
+    : `<p style="font-size:12.5px;color:var(--mut);margin:6px 0 0">Chưa có cộng tác viên nào được giao tại khu vực này.</p>`;
+
+  const nextAssignBtn = m.nextStt
+    ? `<button type="button" class="cta blue" style="flex:1" onclick="openBulkAssign('${m.gid}',${m.nextStt})">Giao tiếp từ STT ${m.nextStt.toLocaleString("vi-VN")}</button>`
+    : `<button type="button" class="cta blue" style="flex:1" onclick="openBulkAssign('${m.gid}')">Giao nhanh khu vực này</button>`;
+
+  $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button>
+<span class="lbl">Chi tiết tiến độ giao</span>
+<h3>Khu vực ${esc(m.name)}</h3>
+<div class="dr-kpi">
+  <div><small>Tổng hồ sơ</small><b>${m.total.toLocaleString("vi-VN")}</b></div>
+  <div><small>Đã giao CTV</small><b style="color:var(--blue)">${m.assigned.toLocaleString("vi-VN")}</b></div>
+  <div><small>Chưa giao</small><b>${m.unassigned.toLocaleString("vi-VN")}</b></div>
+</div>
+${frontierHtml}
+
+<h4>Chi tiết phân bổ theo từng CTV (${m.ctvEntries.length})</h4>
+${ctvRowsHtml}
+
+<h4>Lịch sử các đợt giao (${areaLogs.length} đợt)</h4>
+${logsHtml}
+
+<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+  ${nextAssignBtn}
+  <button type="button" class="tg" onclick="openAreaQuick('${m.gid}')">Xem danh sách khu vực ↗</button>
+</div>`;
+  $("dr").classList.add("o");
+}
+
+async function openAreaCtvQuick(gid, ctv) {
+  tab = "ls";
+  pre = ctv || "";
+  preSt = "";
+  await switchArea(gid);
+}
+
 function ov() {
   const d = R.filter(isVerified).length, g = R.filter(r => r.ctv).length;
   const targetAreas = String(CUR_GID) === "all" ? AREAS : AREAS.filter(a => String(a.gid) === String(CUR_GID));
-  const areaStats = `<div class="card" style="margin-top:24px"><span class="lbl">Tiến độ phân bổ &amp; xác minh theo từng khu vực<span class="ov-hint">(Bấm để xem nhanh)</span></span>${targetAreas.map(a => {
-    const ar = R.filter(r => String(r.gid) === String(a.gid));
-    const done = ar.filter(isVerified).length;
-    const assignedRows = ar.filter(r => r.ctv);
-    const assigned = assignedRows.length;
+  const areaMetrics = targetAreas.map(a => getAreaAssignMetrics(a.gid, a.name));
 
-    let maxStt = -1, maxRow = null, maxAreaStt = 0;
-    for (let i = 0; i < ar.length; i++) {
-      const sNum = +ar[i].stt;
-      if (!isNaN(sNum) && sNum > maxAreaStt) maxAreaStt = sNum;
-    }
-    const byCtv = {};
-    for (let i = 0; i < assignedRows.length; i++) {
-      const row = assignedRows[i];
-      const sNum = +row.stt;
-      if (!isNaN(sNum) && sNum > maxStt) {
-        maxStt = sNum;
-        maxRow = row;
-      }
-      if (!byCtv[row.ctv]) byCtv[row.ctv] = { ctv: row.ctv, cnt: 0, min: Infinity, max: -1 };
-      byCtv[row.ctv].cnt++;
-      if (!isNaN(sNum)) {
-        if (sNum < byCtv[row.ctv].min) byCtv[row.ctv].min = sNum;
-        if (sNum > byCtv[row.ctv].max) byCtv[row.ctv].max = sNum;
-      }
-    }
+  /* Thẻ bên trái: Giữ nguyên bố cục gốc Tiến độ phân bổ & xác minh theo từng khu vực */
+  const areaVerifyCard = `<div class="card"><span class="lbl">Tiến độ phân bổ &amp; xác minh theo từng khu vực<span class="ov-hint">(Bấm để xem nhanh)</span></span>${areaMetrics.map(m =>
+    `<div class="ov-click" style="margin-top:10px" onclick="openAreaQuick('${m.gid}')" title="Bấm để xem nhanh danh sách khu vực ${esc(m.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${esc(m.name)}</strong> (Đã giao: ${m.assigned.toLocaleString("vi-VN")}/${m.total.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${m.done.toLocaleString("vi-VN")}</span> · ${pc(m.done, m.total)} ↗</b></div><div class="prog"><i style="width:${m.total ? m.done / m.total * 100 : 0}%"></i></div></div>`
+  ).join("")}</div>`;
 
-    let assignDetailHtml = "";
-    if (!assigned) {
-      assignDetailHtml = `<div class="area-assign-info"><span>Chưa giao hồ sơ nào</span>${ar.length ? `<span class="area-assign-next">Giao mới từ STT 1</span>` : ""}</div>`;
-    } else {
-      const whoText = maxRow ? `${esc(nm(maxRow.ctv))} (<code>${esc(maxRow.ctv)}</code>)` : "—";
-      const nextHint = (maxStt > 0 && maxStt < maxAreaStt)
-        ? `<span class="area-assign-next">Giao tiếp từ STT ${(maxStt + 1).toLocaleString("vi-VN")}</span>`
-        : (maxStt >= maxAreaStt && maxAreaStt > 0 ? `<span class="area-assign-next" style="background:rgba(10,122,61,.12);color:var(--ok)">Đã giao tới STT cuối</span>` : "");
-      const ctvEntries = Object.values(byCtv).sort((x, y) => x.min - y.min);
-      const multiCtvHtml = ctvEntries.length > 1
-        ? `<div class="area-ctv-list">Chi tiết đã giao: ${ctvEntries.map(c => {
-            const rgTxt = (c.min <= c.max && c.max > 0) ? (c.min === c.max ? `STT ${c.min}` : `STT ${c.min}–${c.max}`) : "";
-            return `<strong>${esc(nm(c.ctv))}</strong> (${esc(c.ctv)}): ${rgTxt} (${c.cnt.toLocaleString("vi-VN")} HS)`;
-          }).join(" · ")}</div>`
-        : "";
-      assignDetailHtml = `<div class="area-assign-info"><span>Đã giao tới <strong>STT ${maxStt > 0 ? maxStt.toLocaleString("vi-VN") : "—"}</strong> · Cho: <strong>${whoText}</strong></span>${nextHint}</div>${multiCtvHtml}`;
-    }
-
-    return `<div class="ov-click" style="margin-top:10px" onclick="openAreaQuick('${a.gid}')" title="Bấm để xem nhanh danh sách khu vực ${esc(a.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${esc(a.name)}</strong> (Đã giao: ${assigned.toLocaleString("vi-VN")}/${ar.length.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${done.toLocaleString("vi-VN")}</span> · ${pc(done, ar.length)} ↗</b></div><div class="prog"><i style="width:${ar.length ? done / ar.length * 100 : 0}%"></i></div>${assignDetailHtml}</div>`;
+  /* Thẻ bên phải: Tiến độ giao với trạng thái giao từng khu vực — bấm vào để xem chi tiết */
+  const areaAssignCard = `<div class="card"><span class="lbl">Tiến độ giao theo từng khu vực<span class="ov-hint">(Bấm từng khu vực xem chi tiết)</span></span>${areaMetrics.map(m => {
+    const statusRight = !m.assigned
+      ? `<span class="area-assign-next">Giao từ STT 1</span>`
+      : (m.nextStt
+          ? `<span class="area-assign-next">Tiếp STT ${m.nextStt.toLocaleString("vi-VN")}</span>`
+          : `<span class="area-assign-next" style="background:rgba(10,122,61,.12);color:var(--ok)">Hết danh sách</span>`);
+    const subLine = !m.assigned
+      ? `<span>Chưa giao hồ sơ nào</span>`
+      : `<span>Tới <strong>STT ${m.maxStt > 0 ? m.maxStt.toLocaleString("vi-VN") : "—"}</strong> · <strong>${esc(nm(m.maxRow ? m.maxRow.ctv : ""))}</strong>${m.ctvEntries.length > 1 ? ` (+${m.ctvEntries.length - 1} CTV)` : ""}</span>`;
+    return `<div class="ov-click" style="margin-top:10px" onclick="openAreaAssignDetail('${m.gid}')" title="Bấm để xem chi tiết lịch sử &amp; phân bổ giao của ${esc(m.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${esc(m.name)}</strong> · ${pc(m.assigned, m.total)}</span><b>${statusRight} ↗</b></div><div class="prog"><i class="blue" style="width:${m.total ? m.assigned / m.total * 100 : 0}%"></i></div><div class="area-assign-info" style="margin-top:4px">${subLine}</div></div>`;
   }).join("")}</div>`;
+
+  const bottomGrid = `<div class="grid" style="margin-top:24px">${areaVerifyCard}${areaAssignCard}</div>`;
 
   /* Hiển thị đầy đủ 7 trường đúng như downlist cột Tình trạng trong file dữ liệu gốc (click để xem nhanh) */
   const statusRows = Object.keys(TT).map(k => ({
@@ -855,7 +951,7 @@ function ov() {
         ["Hoàn thành", pc(d, R.length)]
       ])
     + `<div class="grid"><div class="card"><span class="lbl">Kết quả xác minh theo tình trạng (${esc(CUR_AREA)})<span class="ov-hint">(Bấm để xem nhanh)</span></span>${statusHtml}</div>
-<div class="card"><span class="lbl">Tiến độ theo cộng tác viên (${esc(CUR_AREA)})<span class="ov-hint">(Bấm để xem nhanh)</span></span>${ctvHtml}</div></div>` + areaStats;
+<div class="card"><span class="lbl">Tiến độ theo cộng tác viên (${esc(CUR_AREA)})<span class="ov-hint">(Bấm để xem nhanh)</span></span>${ctvHtml}</div></div>` + bottomGrid;
 }
 
 function ls() {
@@ -1021,12 +1117,13 @@ let BULK_DUP = [];
 let BULK_ASSIGNED = [];
 let BULK_MISSING = [];
 
-function openBulkAssign() {
+function openBulkAssign(presetGid, presetFromStt) {
   if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
+  const initScope = presetGid != null ? String(presetGid) : String(CUR_GID);
   const ctvOpts = `<option value="">-- Chọn CTV --</option>` + U.filter(u => !u.lock).map(u => `<option value="${u.u}"${LAST_PICKED_CTV === u.u ? " selected" : ""}>${esc(u.n)} (${esc(u.u)})</option>`).join("");
   const scopeOpts = [
-    ...AREAS.map(a => `<option value="${a.gid}" ${String(CUR_GID) === String(a.gid) ? "selected" : ""}>Khu vực: ${esc(a.name)}</option>`),
-    `<option value="all" ${String(CUR_GID) === "all" ? "selected" : ""}>Tất cả (03 khu vực)</option>`
+    ...AREAS.map(a => `<option value="${a.gid}" ${initScope === String(a.gid) ? "selected" : ""}>Khu vực: ${esc(a.name)}</option>`),
+    `<option value="all" ${initScope === "all" ? "selected" : ""}>Tất cả (03 khu vực)</option>`
   ].join("");
 
   $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button>
@@ -1042,7 +1139,7 @@ function openBulkAssign() {
 </label>
 <label>3. Chọn nhanh theo khoảng STT (Từ số → Đến số)
   <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
-    <input type="number" id="bk_from" min="1" placeholder="Từ STT (vd: 1)" style="min-width:0;flex:1">
+    <input type="number" id="bk_from" min="1" value="${presetFromStt ? esc(presetFromStt) : ""}" placeholder="Từ STT (vd: 1)" style="min-width:0;flex:1">
     <span>→</span>
     <input type="number" id="bk_to" min="1" placeholder="Đến STT (vd: 300)" style="min-width:0;flex:1">
     <button type="button" class="tg" style="border-color:var(--blue);color:var(--blue)" onclick="appendSttRange()">+ Thêm dãy</button>
