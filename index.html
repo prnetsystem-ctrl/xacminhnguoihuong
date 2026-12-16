@@ -37,6 +37,10 @@ nav a.on{border-color:var(--red);font-weight:400}
 .ov-click{cursor:pointer;border-radius:4px;padding:6px 8px;margin-left:-8px;margin-right:-8px;transition:background .15s}
 .ov-click:hover{background:var(--soft)}
 .ov-hint{font-size:11px;color:var(--mut);font-weight:400;text-transform:none;letter-spacing:0;margin-left:6px}
+.area-assign-info{margin-top:5px;font-size:12px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.area-assign-info strong{color:var(--fg)}
+.area-assign-next{display:inline-block;padding:1px 7px;border-radius:2px;background:rgba(29,78,216,.1);color:var(--blue);font-weight:500;font-size:11.5px}
+.area-ctv-list{margin-top:4px;font-size:11.5px;color:var(--mut);line-height:1.5}
 .rpt-tbl{width:100%;min-width:0!important;font-size:12px;border-collapse:collapse}
 .rpt-tbl th,.rpt-tbl td{padding:7px 8px;border-top:1px solid var(--line)}
 .rpt-tbl th{font-size:10.5px}
@@ -95,7 +99,7 @@ input,select,textarea{background:var(--bg);color:var(--fg);border:1px solid var(
 textarea{width:100%;min-height:76px}.tools input[type=search]{flex:1;min-width:220px}
 .tw{overflow-x:auto;border:1px solid var(--line)}table{border-collapse:collapse;width:100%;min-width:1040px;font-size:13px}
 th{background:var(--soft);text-align:left;padding:12px 14px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
-td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.row:hover td{background:var(--soft)}td input[type=checkbox],th input[type=checkbox]{min-width:0}
+td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.row:hover td{background:var(--soft)}tr.row.verifying td{background:rgba(245,158,11,.20)!important}tr.row.verifying td:first-child{box-shadow:inset 4px 0 0 var(--amber)}:root[data-theme=dark] tr.row.verifying td{background:rgba(245,158,11,.26)!important}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) tr.row.verifying td{background:rgba(245,158,11,.26)!important}}td input[type=checkbox],th input[type=checkbox]{min-width:0}
 .tag{display:inline-block;padding:2px 9px;border:1px solid;font-size:11px;white-space:nowrap;border-radius:2px}.c{color:var(--ok)}.h{color:var(--mut)}.r{color:var(--red)}.b{color:#b26a00}.p{color:var(--blue)}.sx{color:var(--red);font-size:13px}
 .area-pill{display:inline-block;padding:2px 7px;background:var(--soft);border:1px solid var(--line);border-radius:2px;font-size:11.5px;white-space:nowrap}
 .mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
@@ -368,7 +372,23 @@ let U = [], R = [], AREAS = [...DEFAULT_AREAS], CUR_GID = DEFAULT_GID, CUR_AREA 
 let me = null, tab = "", sel = new Set(), pre = "", preSt = "", vis = [];
 let CLIENT_DATA_VER = "", LAST_PICKED_CTV = "", SYNC_TIMER = null, SYNC_NOTICE = "";
 let ASSIGN_LOGS = [];
+let ACTIVE_UID = "";
 const EXPANDED_CTV = new Set();
+function syncActiveRowUI() {
+  const tb = $("tb");
+  if (!tb) return;
+  tb.querySelectorAll("tr.row").forEach(tr => {
+    tr.classList.toggle("verifying", Boolean(ACTIVE_UID && tr.dataset.uid === ACTIVE_UID));
+  });
+}
+function closeDr() {
+  closeAllCals();
+  if ($("dr")) $("dr").classList.remove("o");
+  if (ACTIVE_UID) {
+    ACTIVE_UID = "";
+    syncActiveRowUI();
+  }
+}
 const AREA_CACHE = {};
 
 const cur = () => me;
@@ -523,7 +543,7 @@ async function switchArea(gid) {
   }
   saveSessionMeta();
   sel.clear();
-  $("dr").classList.remove("o");
+  closeDr();
   if (AREA_CACHE[String(CUR_GID)]) {
     R = AREA_CACHE[String(CUR_GID)].rows;
     if (AREA_CACHE[String(CUR_GID)].users) U = AREA_CACHE[String(CUR_GID)].users;
@@ -723,7 +743,7 @@ function logout(msg, silent) {
   Object.keys(AREA_CACHE).forEach(k => delete AREA_CACHE[k]);
   idbClear();
   try { sessionStorage.removeItem("tk"); } catch (x) {}
-  $("dr").classList.remove("o");
+  closeDr();
   $("app").hidden = true;
   $("login").hidden = false;
   setLoginErr(msg || "");
@@ -760,12 +780,54 @@ function areaBanner() {
 
 function ov() {
   const d = R.filter(isVerified).length, g = R.filter(r => r.ctv).length;
-  const areaStats = String(CUR_GID) === "all" ? `<div class="card" style="margin-top:24px"><span class="lbl">Tiến độ phân bổ &amp; xác minh theo từng khu vực<span class="ov-hint">(Bấm để xem nhanh)</span></span>${AREAS.map(a => {
+  const targetAreas = String(CUR_GID) === "all" ? AREAS : AREAS.filter(a => String(a.gid) === String(CUR_GID));
+  const areaStats = `<div class="card" style="margin-top:24px"><span class="lbl">Tiến độ phân bổ &amp; xác minh theo từng khu vực<span class="ov-hint">(Bấm để xem nhanh)</span></span>${targetAreas.map(a => {
     const ar = R.filter(r => String(r.gid) === String(a.gid));
     const done = ar.filter(isVerified).length;
-    const assigned = ar.filter(r => r.ctv).length;
-    return `<div class="ov-click" style="margin-top:10px" onclick="openAreaQuick('${a.gid}')" title="Bấm để xem nhanh danh sách khu vực ${esc(a.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${esc(a.name)}</strong> (Đã giao: ${assigned.toLocaleString("vi-VN")}/${ar.length.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${done.toLocaleString("vi-VN")}</span> · ${pc(done, ar.length)} ↗</b></div><div class="prog"><i style="width:${ar.length ? done / ar.length * 100 : 0}%"></i></div></div>`;
-  }).join("")}</div>` : "";
+    const assignedRows = ar.filter(r => r.ctv);
+    const assigned = assignedRows.length;
+
+    let maxStt = -1, maxRow = null, maxAreaStt = 0;
+    for (let i = 0; i < ar.length; i++) {
+      const sNum = +ar[i].stt;
+      if (!isNaN(sNum) && sNum > maxAreaStt) maxAreaStt = sNum;
+    }
+    const byCtv = {};
+    for (let i = 0; i < assignedRows.length; i++) {
+      const row = assignedRows[i];
+      const sNum = +row.stt;
+      if (!isNaN(sNum) && sNum > maxStt) {
+        maxStt = sNum;
+        maxRow = row;
+      }
+      if (!byCtv[row.ctv]) byCtv[row.ctv] = { ctv: row.ctv, cnt: 0, min: Infinity, max: -1 };
+      byCtv[row.ctv].cnt++;
+      if (!isNaN(sNum)) {
+        if (sNum < byCtv[row.ctv].min) byCtv[row.ctv].min = sNum;
+        if (sNum > byCtv[row.ctv].max) byCtv[row.ctv].max = sNum;
+      }
+    }
+
+    let assignDetailHtml = "";
+    if (!assigned) {
+      assignDetailHtml = `<div class="area-assign-info"><span>Chưa giao hồ sơ nào</span>${ar.length ? `<span class="area-assign-next">Giao mới từ STT 1</span>` : ""}</div>`;
+    } else {
+      const whoText = maxRow ? `${esc(nm(maxRow.ctv))} (<code>${esc(maxRow.ctv)}</code>)` : "—";
+      const nextHint = (maxStt > 0 && maxStt < maxAreaStt)
+        ? `<span class="area-assign-next">Giao tiếp từ STT ${(maxStt + 1).toLocaleString("vi-VN")}</span>`
+        : (maxStt >= maxAreaStt && maxAreaStt > 0 ? `<span class="area-assign-next" style="background:rgba(10,122,61,.12);color:var(--ok)">Đã giao tới STT cuối</span>` : "");
+      const ctvEntries = Object.values(byCtv).sort((x, y) => x.min - y.min);
+      const multiCtvHtml = ctvEntries.length > 1
+        ? `<div class="area-ctv-list">Chi tiết đã giao: ${ctvEntries.map(c => {
+            const rgTxt = (c.min <= c.max && c.max > 0) ? (c.min === c.max ? `STT ${c.min}` : `STT ${c.min}–${c.max}`) : "";
+            return `<strong>${esc(nm(c.ctv))}</strong> (${esc(c.ctv)}): ${rgTxt} (${c.cnt.toLocaleString("vi-VN")} HS)`;
+          }).join(" · ")}</div>`
+        : "";
+      assignDetailHtml = `<div class="area-assign-info"><span>Đã giao tới <strong>STT ${maxStt > 0 ? maxStt.toLocaleString("vi-VN") : "—"}</strong> · Cho: <strong>${whoText}</strong></span>${nextHint}</div>${multiCtvHtml}`;
+    }
+
+    return `<div class="ov-click" style="margin-top:10px" onclick="openAreaQuick('${a.gid}')" title="Bấm để xem nhanh danh sách khu vực ${esc(a.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${esc(a.name)}</strong> (Đã giao: ${assigned.toLocaleString("vi-VN")}/${ar.length.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${done.toLocaleString("vi-VN")}</span> · ${pc(done, ar.length)} ↗</b></div><div class="prog"><i style="width:${ar.length ? done / ar.length * 100 : 0}%"></i></div>${assignDetailHtml}</div>`;
+  }).join("")}</div>`;
 
   /* Hiển thị đầy đủ 7 trường đúng như downlist cột Tình trạng trong file dữ liệu gốc (click để xem nhanh) */
   const statusRows = Object.keys(TT).map(k => ({
@@ -848,7 +910,7 @@ function fillTable() {
     (!fw || r.w == fw) &&
     (!rs || isVerified(r))
   );
-  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td>${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td>${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}${isMissingPhone(r.ph) ? ' <span class="tag r" style="font-size:10px;padding:1px 5px" title="Thiếu số điện thoại">Thiếu ĐT</span>' : ""}</td><td>${esc(r.dob)}</td><td>${esc(r.w)}</td><td class="mono">${esc(r.bhxh || "—")}</td>${rs ? `<td>${tag(r)}</td><td>${esc(r.v.ngay)}</td><td>${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td>${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td>` : `<td>${esc(r.t)}</td><td>${mk(r)}</td>${adm ? `<td>${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r, adm)}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
+  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row${ACTIVE_UID === r.uid ? " verifying" : ""}" data-uid="${r.uid}" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td>${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td>${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}${isMissingPhone(r.ph) ? ' <span class="tag r" style="font-size:10px;padding:1px 5px" title="Thiếu số điện thoại">Thiếu ĐT</span>' : ""}</td><td>${esc(r.dob)}</td><td>${esc(r.w)}</td><td class="mono">${esc(r.bhxh || "—")}</td>${rs ? `<td>${tag(r)}</td><td>${esc(r.v.ngay)}</td><td>${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td>${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td>` : `<td>${esc(r.t)}</td><td>${mk(r)}</td>${adm ? `<td>${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r, adm)}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
   $("cnt").textContent = vis.length.toLocaleString("vi-VN") + " hồ sơ" + (vis.length > 300 ? " (hiển thị 300 hồ sơ đầu, hãy lọc để thu hẹp)" : "");
   if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size;
 }
@@ -960,13 +1022,14 @@ let BULK_ASSIGNED = [];
 let BULK_MISSING = [];
 
 function openBulkAssign() {
+  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
   const ctvOpts = `<option value="">-- Chọn CTV --</option>` + U.filter(u => !u.lock).map(u => `<option value="${u.u}"${LAST_PICKED_CTV === u.u ? " selected" : ""}>${esc(u.n)} (${esc(u.u)})</option>`).join("");
   const scopeOpts = [
     ...AREAS.map(a => `<option value="${a.gid}" ${String(CUR_GID) === String(a.gid) ? "selected" : ""}>Khu vực: ${esc(a.name)}</option>`),
     `<option value="all" ${String(CUR_GID) === "all" ? "selected" : ""}>Tất cả (03 khu vực)</option>`
   ].join("");
 
-  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
+  $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button>
 <span class="lbl">Phân công hàng loạt thông minh</span>
 <h3>Giao nhanh theo STT / Danh sách</h3>
 <p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Hỗ trợ giao theo <strong>Số thứ tự (STT)</strong> trong file dữ liệu gốc (số lẻ, danh sách STT hoặc khoảng <code>1-300</code>), <strong>cột STT + Họ tên</strong> copy từ Google Sheet, <strong>Mã số BHXH</strong> hoặc <strong>Số CCCD</strong>.</p>
@@ -1288,7 +1351,7 @@ async function executeBulkAssign() {
     });
     appendLocalAssignLogs(newlyAssigned, ctv, res && res.logs);
     await saveToLocalCache();
-    $("dr").classList.remove("o");
+    closeDr();
     render();
     if ($("am")) {
       const notes = [];
@@ -1495,6 +1558,7 @@ function computeMonthlyReport(month, year, scope, ctvFilter) {
 }
 
 function openMonthlyReport() {
+  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
   const now = new Date();
   const curM = now.getMonth() + 1;
   const curY = now.getFullYear();
@@ -1520,7 +1584,7 @@ function openMonthlyReport() {
   const ctvOpts = `<option value="">Tất cả cộng tác viên</option>`
     + U.map(u => `<option value="${u.u}">${esc(u.n)} (${esc(u.u)})</option>`).join("");
 
-  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
+  $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button>
 <span class="lbl">Báo cáo định kỳ theo tháng</span>
 <h3>Xuất báo cáo tháng công việc CTV</h3>
 <p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Tổng hợp kết quả và chi tiết các hồ sơ đã xác minh theo chu kỳ từng tháng của từng cộng tác viên để đối soát, đánh giá và lưu trữ.</p>
@@ -1836,6 +1900,7 @@ function renderCtvAssignBox(u, assignedRows) {
 }
 
 function openEditLogDate(u, idx) {
+  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
   const hist = LAST_HIST_MAP[u] || [];
   const it = hist[idx];
   if (!it) return;
@@ -1843,7 +1908,7 @@ function openEditLogDate(u, idx) {
   const dVal = m ? m[1] : todayVN();
   const tVal = m && m[2] ? m[2] : (pad2(new Date().getHours()) + ":" + pad2(new Date().getMinutes()));
 
-  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
+  $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button>
 <span class="lbl">Cập nhật thời gian giao</span>
 <h3>${esc(it.label)} — ${esc(nm(u))}</h3>
 <p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Số lượng: <b>${it.count.toLocaleString("vi-VN")}</b> hồ sơ (từ STT ${esc(it.fromStt)} đến ${esc(it.toStt)}) · Khu vực <b>${esc(it.area)}</b></p>
@@ -1888,7 +1953,7 @@ async function saveEditLogDate(u, idx) {
     });
     if (Array.isArray(newLogs)) ASSIGN_LOGS = newLogs;
     await saveToLocalCache();
-    $("dr").classList.remove("o");
+    closeDr();
     render();
   } catch (x) {
     e.textContent = cleanErr(x);
@@ -1953,9 +2018,10 @@ async function addU() {
 }
 
 function editU(u) {
+  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
   const x = U.find(item => item.u === u);
   if (!x) return;
-  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
+  $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button>
 <span class="lbl">Quản lý tài khoản</span>
 <h3>Sửa thông tin Cộng tác viên</h3>
 <label>Tên đăng nhập (không thay đổi để giữ nguyên phân công)
@@ -1989,7 +2055,7 @@ async function saveEditU(u) {
       }
     });
     await saveToLocalCache();
-    $("dr").classList.remove("o");
+    closeDr();
     render();
   } catch (x) {
     e.textContent = cleanErr(x);
@@ -2013,14 +2079,15 @@ async function lockU(u, f) {
 }
 
 function pw(u) {
-  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button><h3>${u ? "Đặt lại mật khẩu: " + esc(nm(u)) : "Đổi mật khẩu"}</h3>${u ? "" : '<label>Mật khẩu hiện tại<input id="p0" type="password"></label>'}<label>Mật khẩu mới (từ 3 ký tự)<input id="p1" type="password"></label><p id="er" class="sx"></p><button class="cta" onclick="pwSave(${u ? "'" + esc(u) + "'" : "null"})">Lưu</button>`;
+  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
+  $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button><h3>${u ? "Đặt lại mật khẩu: " + esc(nm(u)) : "Đổi mật khẩu"}</h3>${u ? "" : '<label>Mật khẩu hiện tại<input id="p0" type="password"></label>'}<label>Mật khẩu mới (từ 3 ký tự)<input id="p1" type="password"></label><p id="er" class="sx"></p><button class="cta" onclick="pwSave(${u ? "'" + esc(u) + "'" : "null"})">Lưu</button>`;
   $("dr").classList.add("o");
 }
 async function pwSave(u) {
   const e = $("er"), n = $("p1").value;
   if (n.length < 3) return e.textContent = "Mật khẩu mới từ 3 ký tự";
   e.textContent = "Đang lưu…"; showBar();
-  try { u ? await api("resetPassword", u, n) : await api("changePassword", $("p0").value, n); $("dr").classList.remove("o"); } catch (x) { e.textContent = cleanErr(x); } finally { hideBar(); }
+  try { u ? await api("resetPassword", u, n) : await api("changePassword", $("p0").value, n); closeDr(); } catch (x) { e.textContent = cleanErr(x); } finally { hideBar(); }
 }
 
 /* ---------- Lịch Việt hóa dd/mm/yyyy ---------- */
@@ -2199,6 +2266,8 @@ function renderFileList(uid) {
 function op(uid) {
   closeAllCals();
   const r = R.find(x => x.uid === uid); if (!r) return;
+  ACTIVE_UID = uid;
+  syncActiveRowUI();
   const verified = isVerified(r);
   const v = verified ? r.v : { tt: "", adj: {}, ngay: todayVN(), ht: "", ten: me.role == "ctv" ? cur().n : "", gc: "" };
   const A = v.adj || {};
@@ -2231,7 +2300,7 @@ function op(uid) {
     </div>`;
   }).join("");
 
-  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
+  $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button>
 <span class="lbl">${esc(r.area)} · STT ${r.stt || r.i} · ${esc(r.t)}</span>
 <h3>${esc(r.n)}</h3>${tag(r, me && me.role === "admin")}
 <div style="margin-top:12px">${row("Ngày sinh / Giới tính", r.dob + " · " + r.sex)}${row("Phường/Xã", r.w)}${row("Khu vực", r.area)}${row("CTV phụ trách", nm(r.ctv))}</div>
@@ -2338,7 +2407,7 @@ async function save(uid) {
       }
     });
     await saveToLocalCache();
-    $("dr").classList.remove("o");
+    closeDr();
     render();
   } catch (x) {
     e.textContent = cleanErr(x);
@@ -2350,6 +2419,9 @@ async function save(uid) {
 
 document.addEventListener("click", ev => {
   if (!ev.target.closest(".vdate-wrap")) closeAllCals();
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Escape" && $("dr") && $("dr").classList.contains("o")) closeDr();
 });
 
 let tm = "auto"; try { tm = localStorage.getItem("tm") || "auto"; } catch (e) {}
