@@ -885,6 +885,7 @@ const normText = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\
 const normExact = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
 
 let BULK_UNIQUE = [];
+let BULK_NO_PHONE = [];
 let BULK_DUP = [];
 let BULK_ASSIGNED = [];
 let BULK_MISSING = [];
@@ -899,7 +900,7 @@ function openBulkAssign() {
   $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
 <span class="lbl">Phân công hàng loạt thông minh</span>
 <h3>Giao nhanh theo STT / Danh sách</h3>
-<p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Hỗ trợ giao theo <strong>Số thứ tự (STT)</strong> trong file dữ liệu gốc (số lẻ, danh sách STT hoặc khoảng <code>1-100</code>), <strong>cột STT + Họ tên</strong> copy từ Google Sheet, <strong>Mã số BHXH</strong> hoặc <strong>Số CCCD</strong>.</p>
+<p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Hỗ trợ giao theo <strong>Số thứ tự (STT)</strong> trong file dữ liệu gốc (số lẻ, danh sách STT hoặc khoảng <code>1-300</code>), <strong>cột STT + Họ tên</strong> copy từ Google Sheet, <strong>Mã số BHXH</strong> hoặc <strong>Số CCCD</strong>.</p>
 
 <label>1. Chọn Cộng tác viên nhận hồ sơ
   <select id="bk_ctv" onchange="LAST_PICKED_CTV=this.value">${ctvOpts}</select>
@@ -911,16 +912,20 @@ function openBulkAssign() {
   <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
     <input type="number" id="bk_from" min="1" placeholder="Từ STT (vd: 1)" style="min-width:0;flex:1">
     <span>→</span>
-    <input type="number" id="bk_to" min="1" placeholder="Đến STT (vd: 100)" style="min-width:0;flex:1">
+    <input type="number" id="bk_to" min="1" placeholder="Đến STT (vd: 300)" style="min-width:0;flex:1">
     <button type="button" class="tg" style="border-color:var(--blue);color:var(--blue)" onclick="appendSttRange()">+ Thêm dãy</button>
   </div>
 </label>
 <label>4. Hoặc dán danh sách STT / Mã BHXH / Họ tên / CCCD
   <textarea id="bk_text" style="min-height:130px" placeholder="Ví dụ cách nhập:
-1-50
+1-300
 102, 105, 118
 205	Nguyễn Văn An
 7912345678"></textarea>
+</label>
+<label style="display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 11px;background:var(--soft);border:1px solid var(--line);border-radius:3px;color:var(--fg);font-size:13px;cursor:pointer">
+  <input type="checkbox" id="bk_skip_nophone" checked onchange="if($('bk_text').value.trim())analyzeBulkList()" style="width:auto;min-width:0;margin:0">
+  <span>Tự động lọc &amp; loại bỏ hồ sơ <strong>không có số điện thoại</strong> (chỉ giao phần còn lại)</span>
 </label>
 <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
   <button type="button" class="cta amber" onclick="analyzeBulkList()">Đối chiếu &amp; Kiểm tra trùng/sót</button>
@@ -1006,12 +1011,20 @@ function getScopePool(scope) {
   return R.filter(r => String(r.gid) === String(scope));
 }
 
+function updateBulkBtnLabel() {
+  const btn = $("btnBulkGo");
+  if (!btn) return;
+  const dupPicked = document.querySelectorAll(".bk-dup-chk:checked").length;
+  const total = BULK_UNIQUE.length + dupPicked;
+  btn.textContent = `✓ Xác nhận giao ${total.toLocaleString("vi-VN")} hồ sơ hợp lệ cho CTV`;
+}
+
 function analyzeBulkList() {
   const raw = $("bk_text").value || "";
   const allTokens = parseBulkTokens(raw);
   const resBox = $("bk_res");
   if (!allTokens.length) {
-    resBox.innerHTML = `<p class="sx" style="margin-top:10px">Vui lòng nhập hoặc dán ít nhất 1 STT, dải STT (vd: 1-50), Mã BHXH, họ tên hoặc số CCCD.</p>`;
+    resBox.innerHTML = `<p class="sx" style="margin-top:10px">Vui lòng nhập hoặc dán ít nhất 1 STT, dải STT (vd: 1-300), Mã BHXH, họ tên hoặc số CCCD.</p>`;
     return;
   }
 
@@ -1025,21 +1038,34 @@ function analyzeBulkList() {
   });
 
   const scope = $("bk_scope").value;
+  const skipNoPhone = $("bk_skip_nophone") ? $("bk_skip_nophone").checked : true;
   const pool = getScopePool(scope);
 
+  // Đánh chỉ mục nhanh theo STT để đối chiếu dải lớn (vd: 1-300, 1-1000) tức thì
+  const sttMap = new Map();
+  for (let i = 0; i < pool.length; i++) {
+    const r = pool[i];
+    const k = String(r.stt).trim();
+    if (!sttMap.has(k)) sttMap.set(k, [r]);
+    else sttMap.get(k).push(r);
+  }
+
   BULK_UNIQUE = [];
+  BULK_NO_PHONE = [];
   BULK_DUP = [];
   BULK_ASSIGNED = [];
   BULK_MISSING = [];
 
+  const seenUid = new Set();
   uniqueTokens.forEach((tk, idx) => {
     let matches = [];
     if (tk.type === "stt") {
-      matches = pool.filter(r => String(r.stt).trim() === tk.stt);
+      matches = sttMap.get(tk.stt) || [];
     } else if (tk.type === "stt_name") {
+      const cand = sttMap.get(tk.stt) || [];
       const qNorm = normText(tk.name);
-      matches = pool.filter(r => String(r.stt).trim() === tk.stt && normText(r.n) === qNorm);
-      if (!matches.length) matches = pool.filter(r => String(r.stt).trim() === tk.stt);
+      matches = cand.filter(r => normText(r.n) === qNorm);
+      if (!matches.length) matches = cand;
     } else if (tk.type === "code") {
       matches = pool.filter(r => String(r.bhxh || "").includes(tk.code) || String(r.c || "").includes(tk.code));
     } else {
@@ -1053,22 +1079,33 @@ function analyzeBulkList() {
       BULK_MISSING.push(tk.label);
     } else if (matches.length === 1) {
       const m = matches[0];
-      if (m.ctv) BULK_ASSIGNED.push({ query: tk.label, row: m });
-      else BULK_UNIQUE.push({ query: tk.label, row: m });
+      if (seenUid.has(m.uid)) return;
+      seenUid.add(m.uid);
+      if (m.ctv) {
+        BULK_ASSIGNED.push({ query: tk.label, row: m });
+      } else if (skipNoPhone && isMissingPhone(m.ph)) {
+        BULK_NO_PHONE.push({ query: tk.label, row: m });
+      } else {
+        BULK_UNIQUE.push({ query: tk.label, row: m });
+      }
     } else {
       BULK_DUP.push({ idx, query: tk.label, candidates: matches });
     }
   });
 
+  const noPhoneInUnique = BULK_UNIQUE.filter(x => isMissingPhone(x.row.ph)).length;
+
   let html = `<div class="bulk-box">
-    <div><strong>Kết quả đối chiếu ${allTokens.length} mục nhập vào:</strong></div>
+    <div><strong>Kết quả đối chiếu ${allTokens.length.toLocaleString("vi-VN")} mục nhập vào:</strong></div>
     <div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12.5px">
-      <div class="c">✅ Khớp duy nhất (chưa giao): <b>${BULK_UNIQUE.length}</b></div>
-      <div class="b">⚠️ Trùng STT/Tên (cần chọn): <b>${BULK_DUP.length}</b></div>
-      <div style="color:var(--mut)">🔒 Đã giao CTV khác: <b>${BULK_ASSIGNED.length}</b></div>
-      <div class="r">❌ Không tìm thấy: <b>${BULK_MISSING.length}</b></div>
+      <div class="c">✅ Sẵn sàng giao (phần còn lại): <b>${BULK_UNIQUE.length.toLocaleString("vi-VN")}</b></div>
+      <div class="r">📵 Không có SĐT (đã loại): <b>${BULK_NO_PHONE.length.toLocaleString("vi-VN")}</b></div>
+      <div style="color:var(--mut)">🔒 Trùng đã giao CTV: <b>${BULK_ASSIGNED.length.toLocaleString("vi-VN")}</b></div>
+      <div class="b">⚠️ Trùng STT/Tên (cần chọn): <b>${BULK_DUP.length.toLocaleString("vi-VN")}</b></div>
+      <div class="r">❌ Không tìm thấy: <b>${BULK_MISSING.length.toLocaleString("vi-VN")}</b></div>
     </div>
     ${dupInputCount ? `<div style="margin-top:6px;font-size:12px;color:var(--mut)">ℹ️ Đã tự động lọc bỏ <b>${dupInputCount}</b> mục nhập trùng lặp trong danh sách đầu vào.</div>` : ""}
+    ${!skipNoPhone && noPhoneInUnique ? `<div style="margin-top:6px;font-size:12px;color:#b26a00">⚠️ Đang tắt lọc SĐT: có <b>${noPhoneInUnique}</b> hồ sơ thiếu SĐT nằm trong danh sách sẵn sàng giao.</div>` : ""}
   </div>`;
 
   if (BULK_DUP.length) {
@@ -1076,11 +1113,18 @@ function analyzeBulkList() {
     BULK_DUP.slice(0, 80).forEach(item => {
       html += `<div style="margin-top:8px;font-size:12.5px"><div>Từ khóa: <b>"${esc(item.query)}"</b> (${item.candidates.length} hồ sơ khớp)</div>`;
       item.candidates.forEach(c => {
-        const disabled = c.ctv ? "disabled" : "";
-        const note = c.ctv ? ` · <span class="r">Đã giao: ${esc(nm(c.ctv))}</span>` : ` · <span class="c">Chưa giao</span>`;
+        const missPh = isMissingPhone(c.ph);
+        const blockedByPhone = skipNoPhone && missPh;
+        const disabled = (c.ctv || blockedByPhone) ? "disabled" : "";
+        let note = c.ctv
+          ? ` · <span class="r">Đã giao: ${esc(nm(c.ctv))}</span>`
+          : blockedByPhone
+            ? ` · <span class="r">Thiếu ĐT (đã loại)</span>`
+            : ` · <span class="c">Chưa giao</span>`;
+        if (!c.ctv && !blockedByPhone && missPh) note += ` · <span class="b">Thiếu ĐT</span>`;
         html += `<label class="bulk-row" style="margin-top:4px;cursor:pointer">
-          <input type="checkbox" class="bk-dup-chk" value="${c.uid}" ${disabled}>
-          <span><b>STT ${esc(c.stt)} · ${esc(c.n)}</b> (${esc(c.dob)}) — <span class="area-pill">${esc(c.area)}</span>, ${esc(c.w)}<br>Mã BHXH: ${esc(c.bhxh || "—")} · CCCD: ${esc(c.c || "—")} · ĐC: ${esc(c.ad)}${note}</span>
+          <input type="checkbox" class="bk-dup-chk" value="${c.uid}" ${disabled} onchange="updateBulkBtnLabel()">
+          <span><b>STT ${esc(c.stt)} · ${esc(c.n)}</b> (${esc(c.dob)}) — <span class="area-pill">${esc(c.area)}</span>, ${esc(c.w)}<br>SĐT: ${esc(c.ph || "—")} · Mã BHXH: ${esc(c.bhxh || "—")} · ĐC: ${esc(c.ad)}${note}</span>
         </label>`;
       });
       html += `</div>`;
@@ -1092,18 +1136,28 @@ function analyzeBulkList() {
   }
 
   if (BULK_UNIQUE.length) {
-    html += `<div class="bulk-sec"><strong class="c">✅ Khớp chính xác &amp; sẵn sàng giao (${BULK_UNIQUE.length} người):</strong>
+    html += `<div class="bulk-sec"><strong class="c">✅ Phần còn lại đủ điều kiện &amp; sẵn sàng giao (${BULK_UNIQUE.length.toLocaleString("vi-VN")} người):</strong>
       <div style="max-height:160px;overflow:auto;margin-top:6px;border:1px solid var(--line);padding:6px 8px;background:var(--bg);font-size:12px">
-        ${BULK_UNIQUE.slice(0, 300).map((x, k) => `<div>${k + 1}. <b>STT ${esc(x.row.stt)} · ${esc(x.row.n)}</b> (${esc(x.row.dob)}) — ${esc(x.row.area)} · ${esc(x.row.w)}</div>`).join("")}
-        ${BULK_UNIQUE.length > 300 ? `<div style="color:var(--mut);margin-top:4px">… và ${BULK_UNIQUE.length - 300} hồ sơ hợp lệ khác</div>` : ""}
+        ${BULK_UNIQUE.slice(0, 300).map((x, k) => `<div>${k + 1}. <b>STT ${esc(x.row.stt)} · ${esc(x.row.n)}</b> (${esc(x.row.dob)}) · SĐT: ${esc(x.row.ph || "—")} — ${esc(x.row.area)} · ${esc(x.row.w)}</div>`).join("")}
+        ${BULK_UNIQUE.length > 300 ? `<div style="color:var(--mut);margin-top:4px">… và ${(BULK_UNIQUE.length - 300).toLocaleString("vi-VN")} hồ sơ hợp lệ khác</div>` : ""}
+      </div>
+    </div>`;
+  }
+
+  if (BULK_NO_PHONE.length) {
+    html += `<div class="bulk-sec"><strong class="r">📵 Tự loại bỏ do không có số điện thoại (${BULK_NO_PHONE.length.toLocaleString("vi-VN")} người):</strong>
+      <div style="max-height:125px;overflow:auto;margin-top:6px;border:1px solid rgba(213,0,28,.35);padding:6px 8px;background:var(--bg);font-size:12px;color:var(--mut)">
+        ${BULK_NO_PHONE.slice(0, 200).map((x, k) => `<div>${k + 1}. STT ${esc(x.row.stt)} · <b>${esc(x.row.n)}</b> (${esc(x.row.dob)}) — ${esc(x.row.area)} · ${esc(x.row.w)} <span class="r">[Thiếu ĐT]</span></div>`).join("")}
+        ${BULK_NO_PHONE.length > 200 ? `<div style="margin-top:4px">… và ${(BULK_NO_PHONE.length - 200).toLocaleString("vi-VN")} hồ sơ thiếu SĐT khác</div>` : ""}
       </div>
     </div>`;
   }
 
   if (BULK_ASSIGNED.length) {
-    html += `<div class="bulk-sec"><strong style="color:var(--mut)">🔒 Bỏ qua vì đã giao cho CTV trước đó (${BULK_ASSIGNED.length} người):</strong>
+    html += `<div class="bulk-sec"><strong style="color:var(--mut)">🔒 Bỏ qua vì trùng đã giao cho CTV trước đó (${BULK_ASSIGNED.length.toLocaleString("vi-VN")} người):</strong>
       <div style="max-height:110px;overflow:auto;margin-top:6px;border:1px solid var(--line);padding:6px 8px;background:var(--bg);font-size:12px;color:var(--mut)">
         ${BULK_ASSIGNED.slice(0, 200).map((x, k) => `<div>${k + 1}. STT ${esc(x.row.stt)} · ${esc(x.row.n)} (${esc(x.row.area)}) → Đang giao cho <b>${esc(nm(x.row.ctv))}</b></div>`).join("")}
+        ${BULK_ASSIGNED.length > 200 ? `<div style="margin-top:4px">… và ${(BULK_ASSIGNED.length - 200).toLocaleString("vi-VN")} hồ sơ đã giao khác</div>` : ""}
       </div>
     </div>`;
   }
@@ -1115,7 +1169,7 @@ function analyzeBulkList() {
   }
 
   html += `<p id="bk_err" class="sx"></p>
-  <button id="btnBulkGo" class="cta green" style="width:100%;margin-top:8px;padding:12px" onclick="executeBulkAssign()">✓ Xác nhận giao danh sách hợp lệ cho CTV</button>`;
+  <button id="btnBulkGo" class="cta green" style="width:100%;margin-top:8px;padding:12px" onclick="executeBulkAssign()">✓ Xác nhận giao ${BULK_UNIQUE.length.toLocaleString("vi-VN")} hồ sơ hợp lệ cho CTV</button>`;
 
   resBox.innerHTML = html;
 }
@@ -1132,7 +1186,7 @@ async function executeBulkAssign() {
   const allUids = [...new Set([...BULK_UNIQUE.map(x => x.row.uid), ...dupPicked])];
 
   if (!allUids.length) {
-    errEl.textContent = "Không có hồ sơ chưa giao hợp lệ nào để phân công.";
+    errEl.textContent = "Không có hồ sơ hợp lệ nào còn lại để phân công.";
     return;
   }
 
@@ -1163,8 +1217,12 @@ async function executeBulkAssign() {
     $("dr").classList.remove("o");
     render();
     if ($("am")) {
+      const notes = [];
+      if (BULK_NO_PHONE.length) notes.push(`loại ${BULK_NO_PHONE.length} không có SĐT`);
+      const totalSkipped = (BULK_ASSIGNED.length || 0) + (res.skipped || 0);
+      if (totalSkipped) notes.push(`bỏ qua ${totalSkipped} trùng đã giao`);
       $("am").className = "ok";
-      $("am").textContent = `Đã giao ${res.assigned} hồ sơ cho ${nm(ctv)}` + (res.skipped ? ` (bỏ qua ${res.skipped} hồ sơ đã có người nhận)` : "");
+      $("am").textContent = `Đã giao ${res.assigned} hồ sơ cho ${nm(ctv)}` + (notes.length ? ` (${notes.join(", ")})` : "");
     }
   } catch (e) {
     errEl.textContent = cleanErr(e);
