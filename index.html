@@ -40,6 +40,16 @@ nav a.on{border-color:var(--red);font-weight:400}
 .rpt-tbl{width:100%;min-width:0!important;font-size:12px;border-collapse:collapse}
 .rpt-tbl th,.rpt-tbl td{padding:7px 8px;border-top:1px solid var(--line)}
 .rpt-tbl th{font-size:10.5px}
+.ctv-cell{min-width:120px;vertical-align:top}
+.ctv-cell.open{min-width:340px;white-space:normal}
+.ctv-sum{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.ctv-sub{font-size:11px;font-weight:400;color:var(--mut)}
+.ctv-hist{margin-top:8px;padding:8px 10px;background:var(--soft);border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:3px;font-size:12px;line-height:1.55;text-align:left}
+.ctv-hist-hd{font-weight:600;color:var(--fg);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ctv-hist ol{margin:0;padding-left:18px}
+.ctv-hist li{margin:3px 0;color:var(--fg)}
+.ctv-hist .dt{color:var(--mut)}
+.ctv-hist .area-t{color:var(--blue);font-weight:500}
 .cta.dark{background:var(--fg);color:var(--bg)}
 .tg{background:none;border:1px solid var(--line);color:var(--fg);padding:8px 12px;font-size:12px;cursor:pointer;border-radius:3px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .tg:hover{background:var(--soft)}
@@ -349,6 +359,8 @@ function setLoginWait(text) {
 let U = [], R = [], AREAS = [...DEFAULT_AREAS], CUR_GID = DEFAULT_GID, CUR_AREA = "Tất cả (03 khu vực)", TOKEN = "";
 let me = null, tab = "", sel = new Set(), pre = "", preSt = "", vis = [];
 let CLIENT_DATA_VER = "", LAST_PICKED_CTV = "", SYNC_TIMER = null, SYNC_NOTICE = "";
+let ASSIGN_LOGS = [];
+const EXPANDED_CTV = new Set();
 const AREA_CACHE = {};
 
 const cur = () => me;
@@ -455,6 +467,7 @@ async function saveToLocalCache() {
     ver: CLIENT_DATA_VER,
     areas: AREAS,
     users: U,
+    assignLogs: ASSIGN_LOGS,
     cacheMap: AREA_CACHE
   });
 }
@@ -463,6 +476,7 @@ function applyDataset(d, gidKey) {
   const rows = sortOldestFirst(unpackRows(d));
   R = rows;
   if (d.users) U = d.users;
+  if (Array.isArray(d.assignLogs)) ASSIGN_LOGS = d.assignLogs;
   if (d.areas && d.areas.length) AREAS = d.areas;
   if (d.dataVer) CLIENT_DATA_VER = String(d.dataVer);
   if (d.meName && me && me.n !== d.meName) {
@@ -525,6 +539,7 @@ async function prefetchAdminAllAreas(areasList) {
     results.forEach(item => {
       const unpacked = sortOldestFirst(unpackRows(item.data));
       if (item.data.users) latestUsers = item.data.users;
+      if (Array.isArray(item.data.assignLogs)) ASSIGN_LOGS = item.data.assignLogs;
       if (item.data.dataVer) latestVer = String(item.data.dataVer);
       AREA_CACHE[item.gid] = { rows: unpacked, users: latestUsers };
       merged = merged.concat(unpacked);
@@ -564,6 +579,7 @@ async function login() {
     if (r.dataVer) CLIENT_DATA_VER = String(r.dataVer);
     if (r.areas) AREAS = r.areas;
     if (r.users) U = r.users;
+    if (Array.isArray(r.assignLogs)) ASSIGN_LOGS = r.assignLogs;
     saveSessionMeta();
     $("lp").value = "";
     setLoginWait("");
@@ -599,6 +615,7 @@ async function enter(alreadyLoaded, areasForPrefetch) {
   if (cachedLocal && cachedLocal.cacheMap && cachedLocal.cacheMap[String(CUR_GID)]) {
     if (cachedLocal.areas) AREAS = cachedLocal.areas;
     if (cachedLocal.users) U = cachedLocal.users;
+    if (Array.isArray(cachedLocal.assignLogs)) ASSIGN_LOGS = cachedLocal.assignLogs;
     Object.keys(cachedLocal.cacheMap).forEach(k => {
       const entry = cachedLocal.cacheMap[k];
       if (entry && entry.rows) {
@@ -693,7 +710,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && TO
 function logout(msg, silent) {
   stopAutoSync();
   if (TOKEN && !silent && (hasGAS() || getApiUrl())) call("logout", TOKEN).catch(() => {});
-  TOKEN = ""; me = null; R = []; U = []; sel.clear(); SYNC_NOTICE = ""; CLIENT_DATA_VER = "";
+  TOKEN = ""; me = null; R = []; U = []; ASSIGN_LOGS = []; sel.clear(); EXPANDED_CTV.clear(); SYNC_NOTICE = ""; CLIENT_DATA_VER = "";
   Object.keys(AREA_CACHE).forEach(k => delete AREA_CACHE[k]);
   idbClear();
   try { sessionStorage.removeItem("tk"); } catch (x) {}
@@ -830,6 +847,41 @@ function fillTable() {
 function tk(uid, on) { on ? sel.add(uid) : sel.delete(uid); if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size; }
 function selAll(on) { vis.forEach(r => on ? sel.add(r.uid) : sel.delete(r.uid)); fillTable(); }
 
+function appendLocalAssignLogs(assignedRows, ctv, serverLogs) {
+  if (Array.isArray(serverLogs) && serverLogs.length) {
+    ASSIGN_LOGS = ASSIGN_LOGS.concat(serverLogs);
+    return;
+  }
+  if (!ctv || !assignedRows || !assignedRows.length) return;
+  const byGid = {};
+  assignedRows.forEach(r => {
+    const g = String(r.gid || "");
+    if (!byGid[g]) byGid[g] = { area: r.area || CUR_AREA, gid: g, stts: [] };
+    const sttNum = +r.stt;
+    if (!isNaN(sttNum) && sttNum > 0) byGid[g].stts.push(sttNum);
+  });
+  const dStr = todayVN();
+  Object.values(byGid).forEach(gr => {
+    if (!gr.stts.length) return;
+    let minS = gr.stts[0], maxS = gr.stts[0];
+    for (let i = 1; i < gr.stts.length; i++) {
+      if (gr.stts[i] < minS) minS = gr.stts[i];
+      if (gr.stts[i] > maxS) maxS = gr.stts[i];
+    }
+    ASSIGN_LOGS.push({
+      ts: dStr,
+      date: dStr,
+      ctv: ctv,
+      area: gr.area,
+      gid: gr.gid,
+      count: gr.stts.length,
+      fromStt: minS,
+      toStt: maxS,
+      by: (me && me.u) || "admin"
+    });
+  });
+}
+
 async function assign() {
   const u = $("as") ? $("as").value : "";
   if (!u) {
@@ -853,6 +905,16 @@ async function assign() {
   try {
     const res = await api("assignBatch", items, u, false);
     const uidSet = new Set([...sel]);
+    const newlyAssigned = [];
+    R.forEach(row => {
+      if (uidSet.has(row.uid)) {
+        if (row.ctv !== u) {
+          row.v = null;
+          newlyAssigned.push(row);
+        }
+        row.ctv = u;
+      }
+    });
     Object.values(AREA_CACHE).forEach(c => {
       if (c && c.rows) {
         c.rows.forEach(row => {
@@ -863,12 +925,7 @@ async function assign() {
         });
       }
     });
-    R.forEach(row => {
-      if (uidSet.has(row.uid)) {
-        if (row.ctv !== u) row.v = null;
-        row.ctv = u;
-      }
-    });
+    appendLocalAssignLogs(newlyAssigned, u, res && res.logs);
     sel.clear();
     await saveToLocalCache();
     render();
@@ -1203,6 +1260,10 @@ async function executeBulkAssign() {
   try {
     const res = await api("assignBatch", items, ctv, true);
     const uidSet = new Set(allUids);
+    const newlyAssigned = [];
+    pool.forEach(row => {
+      if (uidSet.has(row.uid) && !row.ctv) newlyAssigned.push(row);
+    });
     Object.values(AREA_CACHE).forEach(c => {
       if (c && c.rows) {
         c.rows.forEach(row => {
@@ -1213,6 +1274,7 @@ async function executeBulkAssign() {
     R.forEach(row => {
       if (uidSet.has(row.uid) && !row.ctv) row.ctv = ctv;
     });
+    appendLocalAssignLogs(newlyAssigned, ctv, res && res.logs);
     await saveToLocalCache();
     $("dr").classList.remove("o");
     render();
@@ -1654,12 +1716,123 @@ function exportMonthlyReport() {
   }
 }
 
-/* ---------- Quản lý Cộng tác viên (Thêm, Sửa, Khóa, Đặt lại MK) ---------- */
+/* ---------- Quản lý Cộng tác viên (Thêm, Sửa, Khóa, Đặt lại MK & Lịch sử các lần giao) ---------- */
+function toggleCtvHistory(u) {
+  if (EXPANDED_CTV.has(u)) EXPANDED_CTV.delete(u);
+  else EXPANDED_CTV.add(u);
+  render();
+}
+
+function getCtvAssignHistory(u, assignedRows) {
+  const isAll = String(CUR_GID) === "all";
+  const logs = (ASSIGN_LOGS || []).filter(l =>
+    l.ctv === u && (isAll || String(l.gid) === String(CUR_GID) || l.area === CUR_AREA)
+  );
+  const items = logs.map((l, idx) => ({
+    label: `Lần ${idx + 1}`,
+    date: l.date || l.ts || "",
+    count: +l.count || 0,
+    fromStt: l.fromStt,
+    toStt: l.toStt,
+    area: l.area || ""
+  }));
+
+  // Nếu có hồ sơ đã giao từ trước khi bật ghi lịch sử (chưa có trong LichSuGiao), tự tổng hợp theo khu vực từ dữ liệu gốc
+  const loggedSumByArea = {};
+  items.forEach(it => {
+    loggedSumByArea[it.area] = (loggedSumByArea[it.area] || 0) + it.count;
+  });
+
+  const rowsByArea = {};
+  (assignedRows || []).forEach(r => {
+    const ar = r.area || CUR_AREA;
+    if (!rowsByArea[ar]) rowsByArea[ar] = [];
+    rowsByArea[ar].push(r);
+  });
+
+  const legacyItems = [];
+  Object.keys(rowsByArea).forEach(ar => {
+    const arr = rowsByArea[ar];
+    const loggedCnt = loggedSumByArea[ar] || 0;
+    if (loggedCnt === 0 && arr.length > 0) {
+      const stts = arr.map(x => +x.stt).filter(n => !isNaN(n) && n > 0);
+      const minS = stts.length ? Math.min.apply(null, stts) : "—";
+      const maxS = stts.length ? Math.max.apply(null, stts) : "—";
+      legacyItems.push({
+        label: "Đã giao trước đó",
+        date: "chưa ghi ngày",
+        count: arr.length,
+        fromStt: minS,
+        toStt: maxS,
+        area: ar
+      });
+    } else if (arr.length > loggedCnt) {
+      const stts = arr.map(x => +x.stt).filter(n => !isNaN(n) && n > 0);
+      const minS = stts.length ? Math.min.apply(null, stts) : "—";
+      const maxS = stts.length ? Math.max.apply(null, stts) : "—";
+      legacyItems.push({
+        label: "Giao trước lịch sử",
+        date: "chưa ghi ngày",
+        count: arr.length - loggedCnt,
+        fromStt: minS,
+        toStt: maxS,
+        area: ar
+      });
+    }
+  });
+
+  // Đánh số Lần 1, Lần 2... nếu toàn bộ là dữ liệu trước đó để hiển thị gọn nhất
+  if (!items.length && legacyItems.length) {
+    return legacyItems.map((it, idx) => ({ ...it, label: `Lần ${idx + 1}` }));
+  }
+  return [...legacyItems, ...items];
+}
+
+function renderCtvAssignBox(u, assignedRows) {
+  const hist = getCtvAssignHistory(u, assignedRows);
+  if (!hist.length) {
+    return `<div class="ctv-hist"><div class="ctv-hist-hd"><span>Được giao:</span></div><div style="color:var(--mut)">Chưa có đợt giao hồ sơ nào trong ${esc(CUR_AREA)}.</div></div>`;
+  }
+  const liHtml = hist.map(it => {
+    const sttRange = (it.fromStt !== "" && it.toStt !== "" && it.fromStt != null && it.toStt != null)
+      ? (String(it.fromStt) === String(it.toStt) ? `(STT ${esc(it.fromStt)})` : `(từ STT ${esc(it.fromStt)} đến ${esc(it.toStt)})`)
+      : "";
+    const datePart = it.date ? ` <span class="dt">(${esc(it.date)})</span>` : "";
+    return `<li>${esc(it.label)}${datePart}: <b>${it.count.toLocaleString("vi-VN")}</b> ${sttRange} · <span class="area-t">Khu vực ${esc(it.area)}</span></li>`;
+  }).join("");
+
+  return `<div class="ctv-hist" onclick="event.stopPropagation()">
+    <div class="ctv-hist-hd">
+      <span>Được giao:</span>
+      <span style="font-size:11px;font-weight:400;color:var(--mut)">${hist.length} đợt</span>
+    </div>
+    <ol>${liHtml}</ol>
+  </div>`;
+}
+
 function us() {
   return areaBanner() + `<h2>Quản lý Cộng tác viên</h2>
 <div class="card" style="margin-bottom:24px"><span class="lbl">Thêm Cộng tác viên mới</span>
 <div class="tools" style="margin-top:12px"><input id="nn" placeholder="Họ và tên"><input id="nu" placeholder="Tên đăng nhập"><input id="np" type="password" placeholder="Mật khẩu (từ 3 ký tự)"><input id="nt" placeholder="Số điện thoại"><button class="cta" onclick="addU()">Thêm CTV</button></div><span id="um" class="sx"></span></div>
-<div class="tw"><table><thead><tr><th>Họ tên</th><th>Tài khoản</th><th>SĐT</th><th>Được giao (${esc(CUR_AREA)})</th><th>Đã XM</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${U.map(u => { const a = R.filter(r => r.ctv == u.u); return `<tr><td>${esc(u.n)}</td><td><code>${esc(u.u)}</code></td><td>${esc(u.ph)}</td><td>${a.length}</td><td>${a.filter(isVerified).length} (${pc(a.filter(isVerified).length, a.length)})</td><td><span class="tag ${u.lock ? "r" : "c"}">${u.lock ? "Đã khóa" : "Hoạt động"}</span></td><td style="white-space:nowrap"><button class="tg" onclick="go('ls','${u.u}')">Xem danh sách</button> <button class="tg" onclick="editU('${esc(u.u)}')">Sửa</button> <button class="tg" onclick="lockU('${esc(u.u)}',${u.lock ? 0 : 1})">${u.lock ? "Mở khóa" : "Khóa"}</button> <button class="tg" onclick="pw('${esc(u.u)}')">Đặt lại MK</button></td></tr>`; }).join("")}</tbody></table></div>`;
+<p style="font-size:12.5px;color:var(--mut);margin:0 0 10px">Bấm trực tiếp vào từng dòng Cộng tác viên để xem chi tiết lịch sử các lần được giao (ngày giao, số lượng, khoảng STT gốc, khu vực).</p>
+<div class="tw"><table><thead><tr><th>Họ tên</th><th>Tài khoản</th><th>SĐT</th><th>Được giao (${esc(CUR_AREA)})</th><th>Đã XM</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${U.map(u => {
+    const a = R.filter(r => r.ctv == u.u);
+    const isOpen = EXPANDED_CTV.has(u.u);
+    const histCount = getCtvAssignHistory(u.u, a).length;
+    const subHint = histCount ? `${histCount} đợt ${isOpen ? "▴" : "▾"}` : (isOpen ? "▴" : "▾");
+    return `<tr class="row" onclick="toggleCtvHistory('${esc(u.u)}')" title="Bấm để xem/ẩn chi tiết các lần được giao của ${esc(u.n)}">
+      <td><b>${esc(u.n)}</b></td>
+      <td><code>${esc(u.u)}</code></td>
+      <td>${esc(u.ph)}</td>
+      <td class="ctv-cell${isOpen ? " open" : ""}">
+        <div class="ctv-sum"><span>${a.length.toLocaleString("vi-VN")}</span><span class="ctv-sub">${subHint}</span></div>
+        ${isOpen ? renderCtvAssignBox(u.u, a) : ""}
+      </td>
+      <td>${a.filter(isVerified).length} (${pc(a.filter(isVerified).length, a.length)})</td>
+      <td><span class="tag ${u.lock ? "r" : "c"}">${u.lock ? "Đã khóa" : "Hoạt động"}</span></td>
+      <td style="white-space:nowrap" onclick="event.stopPropagation()"><button class="tg" onclick="go('ls','${u.u}')">Xem danh sách</button> <button class="tg" onclick="editU('${esc(u.u)}')">Sửa</button> <button class="tg" onclick="lockU('${esc(u.u)}',${u.lock ? 0 : 1})">${u.lock ? "Mở khóa" : "Khóa"}</button> <button class="tg" onclick="pw('${esc(u.u)}')">Đặt lại MK</button></td>
+    </tr>`;
+  }).join("")}</tbody></table></div>`;
 }
 
 async function addU() {
