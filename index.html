@@ -52,10 +52,10 @@ nav a.on{border-color:var(--red);font-weight:400}
 .hero h1{font-size:clamp(30px,5vw,54px);line-height:1.08;margin:12px 0 36px;font-weight:600;max-width:760px;text-shadow:0 2px 12px rgba(0,0,0,.45)}.hero h1 em{font-style:normal;color:var(--red)}
 .lg{max-width:440px;background:var(--bg);color:var(--fg);padding:28px;border-radius:4px;box-shadow:0 12px 36px rgba(0,0,0,.35)}.lg h2{margin:0 0 16px}
 .login-status{margin-top:12px;padding:11px 13px;border-radius:3px;font-size:13px;display:flex;align-items:center;gap:10px;line-height:1.45}
+.login-status.wait{background:var(--soft);border:1px solid var(--line);border-left:3px solid var(--red);color:var(--fg)}
 .login-status.err{background:rgba(213,0,28,.08);border:1px solid rgba(213,0,28,.35);color:var(--red)}
 .spin{width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:rot .7s linear infinite;flex-shrink:0}
 @keyframes rot{to{transform:rotate(360deg)}}
-.hint-box{margin-top:16px;padding:10px 12px;background:var(--soft);border-left:3px solid var(--red);font-size:12px;color:var(--mut);line-height:1.6}
 
 /* Hộp chờ tải dữ liệu */
 .wait-box{padding:28px 20px;border:1px solid var(--line);background:var(--soft);border-radius:4px;text-align:center;margin:12px 0}
@@ -149,11 +149,6 @@ footer .copy{margin-top:4px;font-weight:500;color:var(--fg)}
     <input id="lp" type="password" placeholder="Mật khẩu" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()" style="width:100%;margin-bottom:14px">
     <button id="btnLogin" class="cta" style="width:100%" onclick="login()">Đăng nhập</button>
     <div id="le" hidden></div>
-    <div class="hint-box">
-      <div><strong>Tài khoản mặc định:</strong></div>
-      <div>• Quản trị viên (Admin): <code>thanh</code> / <code>thanh</code></div>
-      <div>• Cộng tác viên tạm (CTV): <code>ctv</code> / <code>ctv</code></div>
-    </div>
   </div>
   <footer class="login-ft">® Bản quyền thuộc về BĐTT Phú Thọ - TP.HCM</footer>
 </section>
@@ -295,6 +290,14 @@ function setLoginErr(text) {
   el.hidden = false;
   el.className = "login-status err";
   el.innerHTML = `<span>⚠️</span><span>${esc(text)}</span>`;
+}
+function setLoginWait(text) {
+  const el = $("le");
+  if (!el) return;
+  if (!text) { el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  el.className = "login-status wait";
+  el.innerHTML = `<span class="spin"></span><span>${esc(text)}</span>`;
 }
 
 let U = [], R = [], AREAS = [...DEFAULT_AREAS], CUR_GID = DEFAULT_GID, CUR_AREA = "Tất cả (03 khu vực)", TOKEN = "";
@@ -498,14 +501,13 @@ async function prefetchAdminAllAreas(areasList) {
   }
 }
 
-/* Đăng nhập gọn sạch — không hiện thông báo "Đang đăng nhập, xin chờ giây lát" trong ô đăng nhập */
 async function login() {
   const u = $("lu").value.trim().toLowerCase();
   const p = $("lp").value;
   const btn = $("btnLogin");
   if (!u || !p) { setLoginErr("Vui lòng nhập tên đăng nhập và mật khẩu"); return; }
 
-  setLoginErr("");
+  setLoginWait("Vui lòng chờ trong giây lát…");
   btn.disabled = true;
   showBar();
   try {
@@ -517,6 +519,7 @@ async function login() {
     if (r.users) U = r.users;
     saveSessionMeta();
     $("lp").value = "";
+    setLoginWait("");
 
     if (r.initData) {
       applyDataset(r.initData, "all");
