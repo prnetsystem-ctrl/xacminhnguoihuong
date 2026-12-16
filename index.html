@@ -50,6 +50,8 @@ nav a.on{border-color:var(--red);font-weight:400}
 .ctv-hist li{margin:3px 0;color:var(--fg)}
 .ctv-hist .dt{color:var(--mut)}
 .ctv-hist .area-t{color:var(--blue);font-weight:500}
+.ctv-hist .ed-dt{margin-left:6px;padding:1px 6px;font-size:11px;border:1px solid var(--line);background:var(--bg);color:var(--mut);border-radius:2px;cursor:pointer}
+.ctv-hist .ed-dt:hover{color:var(--fg);border-color:var(--blue)}
 .cta.dark{background:var(--fg);color:var(--bg)}
 .tg{background:none;border:1px solid var(--line);color:var(--fg);padding:8px 12px;font-size:12px;cursor:pointer;border-radius:3px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .tg:hover{background:var(--soft)}
@@ -225,6 +227,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pad2 = n => ("0" + n).slice(-2);
 const todayVN = () => { const d = new Date(); return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear(); };
+const nowVNDateTime = () => { const d = new Date(); return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); };
 
 /* Chỉ coi hồ sơ là "Đã xác minh" khi có mã tình trạng hợp lệ từ 1 đến 7 */
 const isVerified = r => Boolean(r && r.v && +r.v.tt >= 1 && +r.v.tt <= 7 && TT[+r.v.tt]);
@@ -287,7 +290,7 @@ function sortOldestFirst(arr) {
 }
 
 /* ---------- Bộ nhớ đệm bền vững IndexedDB (v3 - tự đồng bộ thứ tự tuổi mới) ---------- */
-const IDB_NAME = "bhxh_xm_db_v3";
+const IDB_NAME = "bhxh_xm_db_v4";
 function idbOpen() {
   return new Promise(resolve => {
     try {
@@ -416,6 +419,7 @@ function unpackRows(d) {
       stt: a[1], n: a[2], dob: a[3], sex: a[4], w: a[5], t: a[6],
       c: a[7], ph: a[8], ad: ad, nc: a[10], noc: a[11], ctv: a[12],
       bhxh: a[17] || "",
+      at: a[18] || "",
       missAd: isMissingAddress(ad),
       v: validV,
       files: a[14] ? String(a[14]).split("\n").filter(Boolean) : []
@@ -848,6 +852,9 @@ function tk(uid, on) { on ? sel.add(uid) : sel.delete(uid); if ($("sc")) $("sc")
 function selAll(on) { vis.forEach(r => on ? sel.add(r.uid) : sel.delete(r.uid)); fillTable(); }
 
 function appendLocalAssignLogs(assignedRows, ctv, serverLogs) {
+  const tsStr = nowVNDateTime();
+  const dStr = todayVN();
+  (assignedRows || []).forEach(r => { r.at = "Giao lúc " + tsStr; });
   if (Array.isArray(serverLogs) && serverLogs.length) {
     ASSIGN_LOGS = ASSIGN_LOGS.concat(serverLogs);
     return;
@@ -860,7 +867,6 @@ function appendLocalAssignLogs(assignedRows, ctv, serverLogs) {
     const sttNum = +r.stt;
     if (!isNaN(sttNum) && sttNum > 0) byGid[g].stts.push(sttNum);
   });
-  const dStr = todayVN();
   Object.values(byGid).forEach(gr => {
     if (!gr.stts.length) return;
     let minS = gr.stts[0], maxS = gr.stts[0];
@@ -869,7 +875,8 @@ function appendLocalAssignLogs(assignedRows, ctv, serverLogs) {
       if (gr.stts[i] > maxS) maxS = gr.stts[i];
     }
     ASSIGN_LOGS.push({
-      ts: dStr,
+      row: 0,
+      ts: tsStr,
       date: dStr,
       ctv: ctv,
       area: gr.area,
@@ -1723,21 +1730,30 @@ function toggleCtvHistory(u) {
   render();
 }
 
+function extractVNStamp(str) {
+  const m = String(str || "").match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if (!m) return "";
+  const d = pad2(m[1]) + "/" + pad2(m[2]) + "/" + m[3];
+  return m[4] ? (d + " " + pad2(m[4]) + ":" + m[5]) : d;
+}
+
 function getCtvAssignHistory(u, assignedRows) {
   const isAll = String(CUR_GID) === "all";
   const logs = (ASSIGN_LOGS || []).filter(l =>
     l.ctv === u && (isAll || String(l.gid) === String(CUR_GID) || l.area === CUR_AREA)
   );
   const items = logs.map((l, idx) => ({
+    row: l.row || 0,
+    ctv: u,
+    gid: String(l.gid || ""),
     label: `Lần ${idx + 1}`,
-    date: l.date || l.ts || "",
+    date: l.ts || l.date || "",
     count: +l.count || 0,
     fromStt: l.fromStt,
     toStt: l.toStt,
     area: l.area || ""
   }));
 
-  // Nếu có hồ sơ đã giao từ trước khi bật ghi lịch sử (chưa có trong LichSuGiao), tự tổng hợp theo khu vực từ dữ liệu gốc
   const loggedSumByArea = {};
   items.forEach(it => {
     loggedSumByArea[it.area] = (loggedSumByArea[it.area] || 0) + it.count;
@@ -1746,34 +1762,35 @@ function getCtvAssignHistory(u, assignedRows) {
   const rowsByArea = {};
   (assignedRows || []).forEach(r => {
     const ar = r.area || CUR_AREA;
-    if (!rowsByArea[ar]) rowsByArea[ar] = [];
-    rowsByArea[ar].push(r);
+    if (!rowsByArea[ar]) rowsByArea[ar] = { gid: String(r.gid || ""), rows: [] };
+    rowsByArea[ar].rows.push(r);
   });
+
+  const userObj = U.find(x => x.u === u) || {};
+  const fallbackCreated = extractVNStamp(userObj.created);
 
   const legacyItems = [];
   Object.keys(rowsByArea).forEach(ar => {
-    const arr = rowsByArea[ar];
+    const grp = rowsByArea[ar];
+    const arr = grp.rows;
     const loggedCnt = loggedSumByArea[ar] || 0;
-    if (loggedCnt === 0 && arr.length > 0) {
+    if ((loggedCnt === 0 && arr.length > 0) || arr.length > loggedCnt) {
       const stts = arr.map(x => +x.stt).filter(n => !isNaN(n) && n > 0);
       const minS = stts.length ? Math.min.apply(null, stts) : "—";
       const maxS = stts.length ? Math.max.apply(null, stts) : "—";
+      let foundStamp = "";
+      for (let i = 0; i < arr.length; i++) {
+        const st = extractVNStamp(arr[i].at);
+        if (st) { foundStamp = st; break; }
+      }
+      if (!foundStamp && fallbackCreated) foundStamp = fallbackCreated;
       legacyItems.push({
-        label: "Đã giao trước đó",
-        date: "chưa ghi ngày",
-        count: arr.length,
-        fromStt: minS,
-        toStt: maxS,
-        area: ar
-      });
-    } else if (arr.length > loggedCnt) {
-      const stts = arr.map(x => +x.stt).filter(n => !isNaN(n) && n > 0);
-      const minS = stts.length ? Math.min.apply(null, stts) : "—";
-      const maxS = stts.length ? Math.max.apply(null, stts) : "—";
-      legacyItems.push({
-        label: "Giao trước lịch sử",
-        date: "chưa ghi ngày",
-        count: arr.length - loggedCnt,
+        row: 0,
+        ctv: u,
+        gid: grp.gid,
+        label: loggedCnt === 0 ? "Đã giao trước đó" : "Giao trước lịch sử",
+        date: foundStamp || "chưa ghi ngày",
+        count: loggedCnt === 0 ? arr.length : (arr.length - loggedCnt),
         fromStt: minS,
         toStt: maxS,
         area: ar
@@ -1781,24 +1798,27 @@ function getCtvAssignHistory(u, assignedRows) {
     }
   });
 
-  // Đánh số Lần 1, Lần 2... nếu toàn bộ là dữ liệu trước đó để hiển thị gọn nhất
   if (!items.length && legacyItems.length) {
     return legacyItems.map((it, idx) => ({ ...it, label: `Lần ${idx + 1}` }));
   }
   return [...legacyItems, ...items];
 }
 
+let LAST_HIST_MAP = {};
+
 function renderCtvAssignBox(u, assignedRows) {
   const hist = getCtvAssignHistory(u, assignedRows);
+  LAST_HIST_MAP[u] = hist;
   if (!hist.length) {
     return `<div class="ctv-hist"><div class="ctv-hist-hd"><span>Được giao:</span></div><div style="color:var(--mut)">Chưa có đợt giao hồ sơ nào trong ${esc(CUR_AREA)}.</div></div>`;
   }
-  const liHtml = hist.map(it => {
+  const liHtml = hist.map((it, idx) => {
     const sttRange = (it.fromStt !== "" && it.toStt !== "" && it.fromStt != null && it.toStt != null)
       ? (String(it.fromStt) === String(it.toStt) ? `(STT ${esc(it.fromStt)})` : `(từ STT ${esc(it.fromStt)} đến ${esc(it.toStt)})`)
       : "";
     const datePart = it.date ? ` <span class="dt">(${esc(it.date)})</span>` : "";
-    return `<li>${esc(it.label)}${datePart}: <b>${it.count.toLocaleString("vi-VN")}</b> ${sttRange} · <span class="area-t">Khu vực ${esc(it.area)}</span></li>`;
+    const editBtn = `<button type="button" class="ed-dt" onclick="openEditLogDate('${esc(u)}',${idx})" title="Cập nhật ngày giờ giao cho đợt này">Sửa ngày</button>`;
+    return `<li>${esc(it.label)}${datePart}: <b>${it.count.toLocaleString("vi-VN")}</b> ${sttRange} · <span class="area-t">Khu vực ${esc(it.area)}</span>${editBtn}</li>`;
   }).join("");
 
   return `<div class="ctv-hist" onclick="event.stopPropagation()">
@@ -1808,6 +1828,69 @@ function renderCtvAssignBox(u, assignedRows) {
     </div>
     <ol>${liHtml}</ol>
   </div>`;
+}
+
+function openEditLogDate(u, idx) {
+  const hist = LAST_HIST_MAP[u] || [];
+  const it = hist[idx];
+  if (!it) return;
+  const m = String(it.date || "").match(/^(\d{2}\/\d{2}\/\d{4})(?:\s+(\d{2}:\d{2}))?/);
+  const dVal = m ? m[1] : todayVN();
+  const tVal = m && m[2] ? m[2] : (pad2(new Date().getHours()) + ":" + pad2(new Date().getMinutes()));
+
+  $("dr").innerHTML = `<button class="x" onclick="$('dr').classList.remove('o')" aria-label="Đóng">×</button>
+<span class="lbl">Cập nhật thời gian giao</span>
+<h3>${esc(it.label)} — ${esc(nm(u))}</h3>
+<p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Số lượng: <b>${it.count.toLocaleString("vi-VN")}</b> hồ sơ (từ STT ${esc(it.fromStt)} đến ${esc(it.toStt)}) · Khu vực <b>${esc(it.area)}</b></p>
+<label>Ngày giao (ngày/tháng/năm)
+  <div class="vdate-wrap">
+    <input type="text" id="lg_d" value="${esc(dVal)}" placeholder="dd/mm/yyyy" maxlength="10" oninput="fmtVNInput(this)">
+    <button type="button" class="vdate-btn" onclick="toggleCal('lg_d',this)">📅 Lịch</button>
+    <button type="button" class="vdate-btn" onclick="$('lg_d').value=todayVN()">Hôm nay</button>
+  </div>
+</label>
+<label>Giờ giao (tùy chọn, vd: 08:57)
+  <input type="text" id="lg_t" value="${esc(tVal)}" placeholder="HH:mm" maxlength="5">
+</label>
+<p id="er" class="sx"></p>
+<button id="btnSaveLogDt" class="cta green" style="width:100%;margin-top:8px;padding:11px" onclick="saveEditLogDate('${esc(u)}',${idx})">Lưu thời gian giao</button>`;
+  $("dr").classList.add("o");
+}
+
+async function saveEditLogDate(u, idx) {
+  const hist = LAST_HIST_MAP[u] || [];
+  const it = hist[idx];
+  if (!it) return;
+  const dVal = $("lg_d").value.trim(), tVal = $("lg_t").value.trim(), e = $("er");
+  if (!parseVNDate(dVal)) return e.textContent = "Ngày giao phải đúng định dạng ngày/tháng/năm (vd: " + todayVN() + ")";
+  if (tVal && !/^\d{1,2}:\d{2}$/.test(tVal)) return e.textContent = "Giờ giao phải đúng định dạng HH:mm (vd: 08:57)";
+  const ts = tVal ? (dVal + " " + tVal.padStart(5, "0")) : dVal;
+
+  e.textContent = "Đang lưu thời gian giao…";
+  $("btnSaveLogDt").disabled = true;
+  showBar();
+  try {
+    const newLogs = await api("saveAssignLogDate", {
+      row: it.row || 0,
+      ctv: it.ctv,
+      area: it.area,
+      gid: it.gid,
+      count: it.count,
+      fromStt: it.fromStt,
+      toStt: it.toStt,
+      date: dVal,
+      ts: ts
+    });
+    if (Array.isArray(newLogs)) ASSIGN_LOGS = newLogs;
+    await saveToLocalCache();
+    $("dr").classList.remove("o");
+    render();
+  } catch (x) {
+    e.textContent = cleanErr(x);
+  } finally {
+    if ($("btnSaveLogDt")) $("btnSaveLogDt").disabled = false;
+    hideBar();
+  }
 }
 
 function us() {
