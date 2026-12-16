@@ -822,7 +822,7 @@ function fillTable() {
     (!fw || r.w == fw) &&
     (!rs || isVerified(r))
   );
-  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td>${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td>${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}</td><td>${esc(r.dob)}</td><td>${esc(r.w)}</td><td class="mono">${esc(r.bhxh || "—")}</td>${rs ? `<td>${tag(r)}</td><td>${esc(r.v.ngay)}</td><td>${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td>${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td>` : `<td>${esc(r.t)}</td><td>${mk(r)}</td>${adm ? `<td>${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r, adm)}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
+  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td>${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td>${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}${isMissingPhone(r.ph) ? ' <span class="tag r" style="font-size:10px;padding:1px 5px" title="Thiếu số điện thoại">Thiếu ĐT</span>' : ""}</td><td>${esc(r.dob)}</td><td>${esc(r.w)}</td><td class="mono">${esc(r.bhxh || "—")}</td>${rs ? `<td>${tag(r)}</td><td>${esc(r.v.ngay)}</td><td>${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td>${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td>` : `<td>${esc(r.t)}</td><td>${mk(r)}</td>${adm ? `<td>${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r, adm)}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
   $("cnt").textContent = vis.length.toLocaleString("vi-VN") + " hồ sơ" + (vis.length > 300 ? " (hiển thị 300 hồ sơ đầu, hãy lọc để thu hẹp)" : "");
   if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size;
 }
@@ -1899,15 +1899,15 @@ ${chkHtml}
 <label>Tình trạng (chọn 1 trong 7) <span class="req">*</span>
   <select id="f_tt" required onchange="this.classList.remove('err-field')">${opt(TT, v.tt)}</select>
 </label>
+<label>Hình thức xác minh (chọn 1 trong 4) <span class="req">*</span>
+  <select id="f_h" required onchange="this.classList.remove('err-field')">${opt(HT, v.ht)}</select>
+</label>
 <label>Ngày xác minh (ngày/tháng/năm)
   <div class="vdate-wrap">
     <input type="text" id="f_n" value="${esc(v.ngay || todayVN())}" placeholder="dd/mm/yyyy" maxlength="10" oninput="fmtVNInput(this)">
     <button type="button" class="vdate-btn" onclick="toggleCal('f_n',this)">📅 Lịch</button>
     <button type="button" class="vdate-btn" onclick="$('f_n').value=todayVN()">Hôm nay</button>
   </div>
-</label>
-<label>Hình thức xác minh (chọn 1 trong 4) <span class="req">*</span>
-  <select id="f_h" required onchange="this.classList.remove('err-field')">${opt(HT, v.ht)}</select>
 </label>
 <label>Tên người xác minh
   <input id="f_t" value="${esc(v.ten)}">
