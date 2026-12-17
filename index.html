@@ -905,7 +905,7 @@ function ov() {
   const targetAreas = String(CUR_GID) === "all" ? AREAS : AREAS.filter(a => String(a.gid) === String(CUR_GID));
   const areaMetrics = targetAreas.map(a => getAreaAssignMetrics(a.gid, a.name));
 
-  /* Thẻ bên trái: Giữ nguyên bố cục gốc Tiến độ phân bổ & xác minh theo từng khu vực */
+  /* Thẻ bên trái: Giữ nguyên bố cục gốc Tiến độ thực hiện theo từng khu vực */
   const areaVerifyCard = `<div class="card"><span class="lbl">Tiến độ phân bổ &amp; xác minh theo từng khu vực<span class="ov-hint">(Bấm để xem nhanh)</span></span>${areaMetrics.map(m =>
     `<div class="ov-click" style="margin-top:10px" onclick="openAreaQuick('${m.gid}')" title="Bấm để xem nhanh danh sách khu vực ${esc(m.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${esc(m.name)}</strong> (Đã giao: ${m.assigned.toLocaleString("vi-VN")}/${m.total.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${m.done.toLocaleString("vi-VN")}</span> · ${pc(m.done, m.total)} ↗</b></div><div class="prog"><i style="width:${m.total ? m.done / m.total * 100 : 0}%"></i></div></div>`
   ).join("")}</div>`;
