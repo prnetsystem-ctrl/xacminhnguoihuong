@@ -414,7 +414,15 @@ const bars = (rows, fmt, red) => {
   return rows.map(r => `<div class="bar"><span>${r[0]}</span><i class="${red ? "r" : ""}" style="width:${r[1] / m * 100}%"></i><span>${fmt(r)}</span></div>`).join("");
 };
 const kp = a => `<div class="kpis">${a.map(k => `<div class="kpi"><span class="lbl">${k[0]}</span><b class="${k[2] || ""}">${k[1]}</b></div>`).join("")}</div>`;
-const pc = (d, t) => t ? Math.round(d / t * 100) + "%" : "0%";
+const pc = (d, t) => {
+  if (!t || !d) return "0%";
+  if (d >= t) return "100%";
+  const v = (d / t) * 100;
+  if (v < 0.01) return "<0,01%";
+  if (v < 0.1) return v.toFixed(2).replace(".", ",") + "%";
+  if (v >= 99.95) return "99,9%";
+  return v.toFixed(1).replace(".", ",") + "%";
+};
 const cleanErr = e => String((e && e.message) || e).replace(/^(Error|Exception):\s*/, "").replace(/^PHIEN_HET_HAN:\s*/, "");
 
 /* Giải nén mảng gọn từ getData; đảm bảo v = null nếu tt không nằm trong 1..7 */
@@ -905,7 +913,7 @@ function ov() {
   const targetAreas = String(CUR_GID) === "all" ? AREAS : AREAS.filter(a => String(a.gid) === String(CUR_GID));
   const areaMetrics = targetAreas.map(a => getAreaAssignMetrics(a.gid, a.name));
 
-  /* Thẻ bên trái: Giữ nguyên bố cục gốc Tiến độ thực hiện theo từng khu vực */
+  /* Thẻ bên trái: Giữ nguyên bố cục gốc Tiến độ phân bổ & xác minh theo từng khu vực */
   const areaVerifyCard = `<div class="card"><span class="lbl">Tiến độ phân bổ &amp; xác minh theo từng khu vực<span class="ov-hint">(Bấm để xem nhanh)</span></span>${areaMetrics.map(m =>
     `<div class="ov-click" style="margin-top:10px" onclick="openAreaQuick('${m.gid}')" title="Bấm để xem nhanh danh sách khu vực ${esc(m.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${esc(m.name)}</strong> (Đã giao: ${m.assigned.toLocaleString("vi-VN")}/${m.total.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${m.done.toLocaleString("vi-VN")}</span> · ${pc(m.done, m.total)} ↗</b></div><div class="prog"><i style="width:${m.total ? m.done / m.total * 100 : 0}%"></i></div></div>`
   ).join("")}</div>`;
