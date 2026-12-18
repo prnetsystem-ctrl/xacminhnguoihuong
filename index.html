@@ -109,16 +109,19 @@ td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.r
 .tag{display:inline-block;padding:2px 9px;border:1px solid;font-size:11px;white-space:nowrap;border-radius:2px}.c{color:var(--ok)}.h{color:var(--mut)}.r{color:var(--red)}.b{color:#b26a00}.p{color:var(--blue)}.sx{color:var(--red);font-size:13px}
 .area-pill{display:inline-block;padding:2px 7px;background:var(--soft);border:1px solid var(--line);border-radius:2px;font-size:11.5px;white-space:nowrap}
 .mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
-.ben-tbl{min-width:1080px}
-.ben-tbl th{padding:11px 10px}
-.ben-tbl td{padding:9px 10px;vertical-align:middle}
+.ben-tbl{min-width:960px}
+.ben-tbl th{padding:10px 8px}
+.ben-tbl td{padding:8px 8px;vertical-align:middle}
 .stt-cell{white-space:nowrap;font-variant-numeric:tabular-nums}
-.name-cell{white-space:nowrap;font-weight:500}
-.dob-cell{white-space:nowrap;font-variant-numeric:tabular-nums}
-.ward-cell{white-space:nowrap;font-size:12.5px}
-.ctv-col{white-space:nowrap;font-size:12.5px}
-.type-cell{min-width:130px;max-width:180px;white-space:normal;font-size:11px;line-height:1.35;color:var(--mut)}
-.note-cell{min-width:150px;max-width:230px;white-space:normal;word-break:break-word;font-size:11px;line-height:1.35}
+.name-cell{width:175px;min-width:145px;max-width:185px;white-space:normal;overflow-wrap:break-word;font-weight:500;line-height:1.35}
+.name-cell .tag{margin-top:2px;vertical-align:middle}
+.dob-cell{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12.5px}
+.ward-cell{max-width:135px;white-space:normal;font-size:12px;line-height:1.35}
+.ctv-col{max-width:115px;white-space:normal;font-size:12px;line-height:1.35}
+.type-cell{min-width:115px;max-width:150px;white-space:normal;font-size:11px;line-height:1.35;color:var(--mut)}
+.res-cell{min-width:110px;max-width:175px}
+.res-cell .tag{white-space:normal;line-height:1.3;margin:1px 0}
+.note-cell{min-width:145px;max-width:220px;white-space:normal;word-break:break-word;font-size:11px;line-height:1.35}
 .note-cell.empty{color:var(--mut)}
 .prog{height:6px;background:var(--soft);margin:6px 0}.prog i{display:block;height:100%;background:var(--red)}
 .banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--red);padding:10px 16px;margin-bottom:20px;font-size:13px}
@@ -1025,7 +1028,7 @@ function fillTable() {
     (!fw || r.w == fw) &&
     (!rs || isVerified(r))
   );
-  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row${ACTIVE_UID === r.uid ? " verifying" : ""}" data-uid="${r.uid}" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td class="stt-cell">${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td class="name-cell">${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}${isMissingPhone(r.ph) ? ' <span class="tag r" style="font-size:10px;padding:1px 5px" title="Thiếu số điện thoại">Thiếu ĐT</span>' : ""}</td><td class="dob-cell">${esc(r.dob)}</td><td class="ward-cell">${esc(r.w)}</td><td class="mono" style="white-space:nowrap">${esc(r.bhxh || "—")}</td>${rs ? `<td>${tag(r)}</td><td class="dob-cell">${esc(r.v.ngay)}</td><td class="type-cell">${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td style="white-space:nowrap">${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>` : `<td class="type-cell">${esc(r.t)}</td>${adm ? `<td class="ctv-col">${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r, adm)}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
+  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row${ACTIVE_UID === r.uid ? " verifying" : ""}" data-uid="${r.uid}" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td class="stt-cell">${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td class="name-cell">${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}${isMissingPhone(r.ph) ? ' <span class="tag r" style="font-size:10px;padding:1px 5px" title="Thiếu số điện thoại">Thiếu ĐT</span>' : ""}</td><td class="dob-cell">${esc(r.dob)}</td><td class="ward-cell">${esc(r.w)}</td><td class="mono" style="white-space:nowrap">${esc(r.bhxh || "—")}</td>${rs ? `<td class="res-cell">${tag(r)}</td><td class="dob-cell">${esc(r.v.ngay)}</td><td class="type-cell">${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td style="white-space:nowrap">${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>` : `<td class="type-cell">${esc(r.t)}</td>${adm ? `<td class="ctv-col">${esc(nm(r.ctv))}</td>` : ""}<td class="res-cell">${tag(r, adm)}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
   $("cnt").textContent = vis.length.toLocaleString("vi-VN") + " hồ sơ" + (vis.length > 300 ? " (hiển thị 300 hồ sơ đầu, hãy lọc để thu hẹp)" : "");
   if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size;
 }
