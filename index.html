@@ -109,6 +109,8 @@ td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.r
 .tag{display:inline-block;padding:2px 9px;border:1px solid;font-size:11px;white-space:nowrap;border-radius:2px}.c{color:var(--ok)}.h{color:var(--mut)}.r{color:var(--red)}.b{color:#b26a00}.p{color:var(--blue)}.sx{color:var(--red);font-size:13px}
 .area-pill{display:inline-block;padding:2px 7px;background:var(--soft);border:1px solid var(--line);border-radius:2px;font-size:11.5px;white-space:nowrap}
 .mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.note-cell{min-width:170px;max-width:280px;white-space:normal;word-break:break-word;font-size:12.5px;line-height:1.4}
+.note-cell.empty{color:var(--mut)}
 .prog{height:6px;background:var(--soft);margin:6px 0}.prog i{display:block;height:100%;background:var(--red)}
 .banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--red);padding:10px 16px;margin-bottom:20px;font-size:13px}
 
@@ -973,7 +975,7 @@ function ls() {
   const activeCtvs = U.filter(u => !u.lock);
   return areaBanner() + head + prog + `<h2>${rs ? "Kết quả xác minh của tôi" : adm ? "Danh sách người hưởng — " + esc(CUR_AREA) : "Danh sách được giao — " + esc(CUR_AREA)}</h2>
 <div class="tools">
-  <input type="search" id="q" placeholder="Tìm họ tên, mã BHXH, CCCD, địa chỉ, SĐT…" oninput="fillTable()">
+  <input type="search" id="q" placeholder="Tìm họ tên, mã BHXH, CCCD, địa chỉ, SĐT, ghi chú…" oninput="fillTable()">
   ${adm ? `<select id="fc" onchange="fillTable()"><option value="">Tất cả CTV</option><option value="_"${pre == "_" ? " selected" : ""}>Chưa giao</option>${U.map(u => `<option value="${u.u}"${pre == u.u ? " selected" : ""}>${esc(u.n)} (${esc(u.u)})</option>`).join("")}</select>` : ""}
   ${rs ? "" : `<select id="fs" onchange="fillTable()"><option value="">Mọi trạng thái</option><option value="d"${preSt == "d" ? " selected" : ""}>Đã xác minh (tất cả)</option><option value="n"${preSt == "n" ? " selected" : ""}>Chưa xác minh</option>${Object.keys(TT).map(k => `<option value="tt:${k}"${preSt == "tt:" + k ? " selected" : ""}>${k}/ ${esc(TT[k])}</option>`).join("")}</select>`}
   <select id="fa" onchange="fillTable()" title="Lọc theo mức độ đầy đủ của địa chỉ chi tiết">
@@ -1000,13 +1002,13 @@ ${adm ? `<div class="tools" style="background:var(--soft);padding:10px 12px;bord
   <span id="sc" class="lbl"></span>
   <span id="am" class="ok"></span>
 </div>` : ""}
-<div class="tw"><table><thead><tr>${adm ? '<th><input type="checkbox" onchange="selAll(this.checked)"></th>' : ""}<th>STT</th>${isAll ? "<th>Khu vực</th>" : ""}<th>Họ và tên</th><th>Ngày sinh</th><th>Phường/Xã</th><th>Mã số BHXH</th>${rs ? "<th>Tình trạng</th><th>Ngày XM</th><th>Hình thức</th><th>Hồ sơ</th>" : `<th>Loại hưởng</th><th>CCCD</th>${adm ? "<th>CTV</th>" : ""}<th>Kết quả</th>`}</tr></thead><tbody id="tb"></tbody></table></div><p class="lbl" id="cnt"></p>`;
+<div class="tw"><table><thead><tr>${adm ? '<th><input type="checkbox" onchange="selAll(this.checked)"></th>' : ""}<th>STT</th>${isAll ? "<th>Khu vực</th>" : ""}<th>Họ và tên</th><th>Ngày sinh</th><th>Phường/Xã</th><th>Mã số BHXH</th>${rs ? "<th>Tình trạng</th><th>Ngày XM</th><th>Hình thức</th><th>Hồ sơ</th><th>Ghi chú</th>" : `<th>Loại hưởng</th>${adm ? "<th>CTV</th>" : ""}<th>Kết quả</th><th>Ghi chú</th>`}</tr></thead><tbody id="tb"></tbody></table></div><p class="lbl" id="cnt"></p>`;
 }
 
 function fillTable() {
   const q = ($("q").value || "").toLowerCase(), fc = $("fc") ? $("fc").value : "", fs = $("fs") ? $("fs").value : "", fa = $("fa") ? $("fa").value : "", fp = $("fp") ? $("fp").value : "", fw = $("fw").value, adm = me.role === "admin", rs = tab === "rs", isAll = String(CUR_GID) === "all";
   vis = base().filter(r =>
-    (!q || (r.n + " " + r.bhxh + " " + r.ad + " " + r.c + " " + r.ph).toLowerCase().includes(q)) &&
+    (!q || (r.n + " " + r.bhxh + " " + r.ad + " " + r.c + " " + r.ph + " " + ((r.v && r.v.gc) || "")).toLowerCase().includes(q)) &&
     (!fc || (fc == "_" ? !r.ctv : r.ctv == fc)) &&
     (!fs || (fs === "d" ? isVerified(r) : fs === "n" ? !isVerified(r) : fs.startsWith("tt:") ? (isVerified(r) && +r.v.tt === +fs.slice(3)) : true)) &&
     (!fa || (fa == "miss" ? r.missAd : !r.missAd)) &&
@@ -1014,7 +1016,7 @@ function fillTable() {
     (!fw || r.w == fw) &&
     (!rs || isVerified(r))
   );
-  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row${ACTIVE_UID === r.uid ? " verifying" : ""}" data-uid="${r.uid}" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td>${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td>${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}${isMissingPhone(r.ph) ? ' <span class="tag r" style="font-size:10px;padding:1px 5px" title="Thiếu số điện thoại">Thiếu ĐT</span>' : ""}</td><td>${esc(r.dob)}</td><td>${esc(r.w)}</td><td class="mono">${esc(r.bhxh || "—")}</td>${rs ? `<td>${tag(r)}</td><td>${esc(r.v.ngay)}</td><td>${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td>${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td>` : `<td>${esc(r.t)}</td><td>${mk(r)}</td>${adm ? `<td>${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r, adm)}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
+  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row${ACTIVE_UID === r.uid ? " verifying" : ""}" data-uid="${r.uid}" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td>${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td>${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}${isMissingPhone(r.ph) ? ' <span class="tag r" style="font-size:10px;padding:1px 5px" title="Thiếu số điện thoại">Thiếu ĐT</span>' : ""}</td><td>${esc(r.dob)}</td><td>${esc(r.w)}</td><td class="mono">${esc(r.bhxh || "—")}</td>${rs ? `<td>${tag(r)}</td><td>${esc(r.v.ngay)}</td><td>${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td>${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>` : `<td>${esc(r.t)}</td>${adm ? `<td>${esc(nm(r.ctv))}</td>` : ""}<td>${tag(r, adm)}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
   $("cnt").textContent = vis.length.toLocaleString("vi-VN") + " hồ sơ" + (vis.length > 300 ? " (hiển thị 300 hồ sơ đầu, hãy lọc để thu hẹp)" : "");
   if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size;
 }
