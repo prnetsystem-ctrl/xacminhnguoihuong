@@ -21,10 +21,11 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Helvetica Neue
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 24px;height:64px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
 header::-webkit-scrollbar{display:none}
 .logo{font-weight:700;letter-spacing:.18em;font-size:13px;white-space:nowrap;flex-shrink:0}
-nav{display:flex;gap:16px;flex:1;min-width:0;align-items:center}
-nav a{color:var(--fg);text-decoration:none;font-size:14px;font-weight:400;padding:19px 0;border-bottom:2px solid transparent;white-space:nowrap}
+nav{display:flex;gap:18px;flex:1 0 auto;align-items:center}
+nav a{color:var(--fg);text-decoration:none;font-size:14px;font-weight:400;padding:19px 0;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0}
 nav a.on{border-color:var(--red);font-weight:400}
-#who{white-space:nowrap;flex-shrink:0}
+#who{white-space:nowrap;flex-shrink:0;margin-left:8px}
+header .tg,header .area-sel{flex-shrink:0}
 
 .cta{background:var(--red);color:#fff;border:0;padding:10px 20px;font-size:13px;letter-spacing:.03em;cursor:pointer;border-radius:3px;white-space:nowrap;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .cta:disabled{opacity:.65;cursor:not-allowed}
@@ -64,6 +65,8 @@ nav a.on{border-color:var(--red);font-weight:400}
 .ctv-hist .area-t{color:var(--blue);font-weight:500}
 .ctv-hist .ed-dt{margin-left:6px;padding:1px 6px;font-size:11px;border:1px solid var(--line);background:var(--bg);color:var(--mut);border-radius:2px;cursor:pointer}
 .ctv-hist .ed-dt:hover{color:var(--fg);border-color:var(--blue)}
+.ctv-hist-row td{padding:0 14px 12px!important;border-top:0!important;background:var(--bg)!important}
+.ctv-hist-row .ctv-hist{margin-top:0}
 .cta.dark{background:var(--fg);color:var(--bg)}
 .tg{background:none;border:1px solid var(--line);color:var(--fg);padding:8px 12px;font-size:12px;cursor:pointer;border-radius:3px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .tg:hover{background:var(--soft)}
@@ -216,7 +219,7 @@ footer .copy{margin-top:4px;font-weight:500;color:var(--fg)}
     <select id="areaSel" class="area-sel" onchange="switchArea(this.value)" title="Chọn khu vực làm việc"></select>
     <nav id="nav"></nav>
     <span id="who" class="lbl"></span>
-    <button class="tg" onclick="reload(0, true)" title="Đồng bộ lại từ Google Sheet">↻ Làm mới</button>
+    <button id="btnReload" class="tg" onclick="reload(0, true)" title="Đồng bộ lại từ Google Sheet">↻ Làm mới</button>
     <button class="tg" id="tg"></button>
     <button class="tg" onclick="pw()">Đổi MK</button>
     <button class="tg" onclick="logout()">Đăng xuất</button>
@@ -224,7 +227,7 @@ footer .copy{margin-top:4px;font-weight:500;color:var(--fg)}
   <main class="wrap" id="main"></main>
   <footer>
     <div>Nguồn dữ liệu: Từ danh sách xác minh người hưởng (03 khu vực) · Hồ sơ đồng bộ tự động lên theo Khu vực / CTV.</div>
-    <div class="copy">Bản quyền thuộc về BĐTT Phú Thọ - TP.HCM</div>
+    <div class="copy">® Bản quyền thuộc về BĐTT Phú Thọ - TP.HCM</div>
   </footer>
 </div>
 <aside id="dr"></aside>
@@ -445,6 +448,7 @@ const pc = (d, t) => {
   if (v >= 99.95) return "99,9%";
   return v.toFixed(1).replace(".", ",") + "%";
 };
+const pcInt = (d, t) => t ? Math.round((d / t) * 100) + "%" : "0%";
 const cleanErr = e => String((e && e.message) || e).replace(/^(Error|Exception):\s*/, "").replace(/^PHIEN_HET_HAN:\s*/, "");
 
 /* Giải nén mảng gọn từ getData; đảm bảo v = null nếu tt không nằm trong 1..7 */
@@ -668,6 +672,7 @@ async function enter(alreadyLoaded, areasForPrefetch) {
   tab = (me.role === "admin" || me.role === "reviewer") ? "ov" : "my";
   $("login").hidden = true;
   $("app").hidden = false;
+  if ($("btnReload")) $("btnReload").hidden = Boolean(me && me.role === "admin");
   renderAreaSelect();
   startAutoSync();
 
@@ -802,6 +807,7 @@ function render() {
   const navTabs = me.role === "admin" ? AT : me.role === "reviewer" ? RT : CT;
   $("nav").innerHTML = navTabs.map(t => `<a href="#" class="${t[0] == tab ? "on" : ""}" onclick="go('${t[0]}');return false">${t[1]}</a>`).join("");
   $("who").textContent = roleLabel(me.role) + cur().n;
+  if ($("btnReload")) $("btnReload").hidden = Boolean(me && me.role === "admin");
   const noticeHtml = SYNC_NOTICE
     ? `<div class="sync-toast"><span>✓ ${esc(SYNC_NOTICE)}</span><button type="button" class="tg" style="padding:3px 8px;font-size:11px" onclick="SYNC_NOTICE='';this.parentElement.remove()">Đóng</button></div>`
     : "";
@@ -901,7 +907,7 @@ function openAreaAssignDetail(gid) {
   const ctvRowsHtml = m.ctvEntries.length
     ? `<div class="tw" style="margin-top:8px"><table class="rpt-tbl"><thead><tr><th>Cộng tác viên</th><th>Khoảng STT</th><th style="text-align:right">Được giao</th><th style="text-align:right">Đã XM</th></tr></thead><tbody>${m.ctvEntries.map(c => {
         const rg = (c.min <= c.max && c.max > 0) ? (c.min === c.max ? `STT ${c.min}` : `STT ${c.min}–${c.max}`) : "—";
-        return `<tr class="row" onclick="openAreaCtvQuick('${m.gid}','${esc(c.ctv)}')" title="Bấm để xem danh sách hồ sơ của ${esc(nm(c.ctv))} tại ${esc(m.name)}"><td><b>${esc(nm(c.ctv))}</b><br><span style="color:var(--mut);font-size:11px">${esc(c.ctv)}</span></td><td class="mono">${rg}</td><td style="text-align:right"><b>${c.cnt.toLocaleString("vi-VN")}</b></td><td style="text-align:right">${c.done.toLocaleString("vi-VN")} (${pc(c.done, c.cnt)})</td></tr>`;
+        return `<tr class="row" onclick="openAreaCtvQuick('${m.gid}','${esc(c.ctv)}')" title="Bấm để xem danh sách hồ sơ của ${esc(nm(c.ctv))} tại ${esc(m.name)}"><td><b>${esc(nm(c.ctv))}</b><br><span style="color:var(--mut);font-size:11px">${esc(c.ctv)}</span></td><td class="mono">${rg}</td><td style="text-align:right"><b>${c.cnt.toLocaleString("vi-VN")}</b></td><td style="text-align:right">${c.done.toLocaleString("vi-VN")} (${pcInt(c.done, c.cnt)})</td></tr>`;
       }).join("")}</tbody></table></div>`
     : `<p style="font-size:12.5px;color:var(--mut);margin:6px 0 0">Chưa có cộng tác viên nào được giao tại khu vực này.</p>`;
 
@@ -985,8 +991,8 @@ function ov() {
   const ctvHtml = ctvUsers().map(u => {
     const a = R.filter(r => r.ctv == u.u), done = a.filter(isVerified).length;
     return adm
-      ? `<div class="ov-click" style="margin-top:10px" onclick="go('ls','${esc(u.u)}','')" title="Bấm để xem nhanh danh sách hồ sơ của ${esc(u.n)}"><div class="r2" style="border:0;padding:0"><span>${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pc(done, a.length)} ↗</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`
-      : `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span>${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pc(done, a.length)}</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`;
+      ? `<div class="ov-click" style="margin-top:10px" onclick="go('ls','${esc(u.u)}','')" title="Bấm để xem nhanh danh sách hồ sơ của ${esc(u.n)}"><div class="r2" style="border:0;padding:0"><span>${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pcInt(done, a.length)} ↗</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`
+      : `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span>${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pcInt(done, a.length)}</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`;
   }).join("") || '<p style="color:var(--mut);font-size:13px">Chưa có cộng tác viên</p>';
 
   return areaBanner()
@@ -1007,7 +1013,7 @@ function ls() {
   const isAll = String(CUR_GID) === "all";
   const head = rs ? "" : kp(adm
     ? [["Tổng (" + CUR_AREA + ")", b.length.toLocaleString("vi-VN")], ["Đã xác minh", d.toLocaleString("vi-VN"), "c"], ["Chưa xác minh", (b.length - d).toLocaleString("vi-VN"), "r"], ["Hoàn thành", pc(d, b.length)]]
-    : [["Được giao (" + CUR_AREA + ")", b.length], ["Đã xác minh", d, "c"], ["Chưa xác minh", b.length - d, "r"], ["Hoàn thành", pc(d, b.length)]]
+    : [["Được giao (" + CUR_AREA + ")", b.length], ["Đã xác minh", d, "c"], ["Chưa xác minh", b.length - d, "r"], ["Hoàn thành", pcInt(d, b.length)]]
   );
   const prog = !rs && !adm ? `<div class="prog" style="height:10px;margin:-10px 0 22px"><i style="width:${b.length ? d / b.length * 100 : 0}%"></i></div>` : "";
   const activeCtvs = ctvUsers().filter(u => !u.lock);
@@ -1767,7 +1773,7 @@ function renderMonthlyPreview() {
     <td style="text-align:right">${x.assigned.toLocaleString("vi-VN")}</td>
     <td style="text-align:right;font-weight:600;color:var(--ok)">${x.monthDone.toLocaleString("vi-VN")}</td>
     <td style="text-align:right">${x.totalDone.toLocaleString("vi-VN")}</td>
-    <td style="text-align:right">${pc(x.totalDone, x.assigned)}</td>
+    <td style="text-align:right">${pcInt(x.totalDone, x.assigned)}</td>
   </tr>`).join("") || `<tr><td colspan="5" style="color:var(--mut);text-align:center">Chưa có dữ liệu cộng tác viên</td></tr>`;
 
   $("rp_preview").innerHTML = `<div class="bulk-box">
@@ -1806,7 +1812,7 @@ function exportMonthlyReport() {
     ["Đã XM tháng " + period]: x.monthDone,
     "Lũy kế đã XM": x.totalDone,
     "Còn chưa XM": x.remaining,
-    "Tỷ lệ hoàn thành": pc(x.totalDone, x.assigned),
+    "Tỷ lệ hoàn thành": pcInt(x.totalDone, x.assigned),
     "1/ Còn sống (không đổi)": x.tt[1],
     "2/ Còn sống (điều chỉnh)": x.tt[2],
     "3/ Đã mất (có báo tử)": x.tt[3],
@@ -2124,34 +2130,32 @@ function us() {
 </div>
 <span id="um" class="sx"></span></div>
 <p style="font-size:12.5px;color:var(--mut);margin:0 0 10px">Bấm trực tiếp vào từng dòng <strong>Cộng tác viên</strong> để xem chi tiết lịch sử các lần được giao (ngày giao, số lượng, khoảng STT gốc, khu vực). Tài khoản <strong>Người kiểm duyệt</strong> chỉ xem được thống kê Tổng quan.</p>
-<div class="tw"><table><thead><tr><th>Họ tên</th><th>Tài khoản</th><th>Vai trò</th><th>SĐT</th><th>Được giao (${esc(CUR_AREA)})</th><th>Đã XM</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${U.map(u => {
+<div class="tw"><table><thead><tr><th>Họ tên</th><th>Tài khoản</th><th>Vai trò</th><th>SĐT</th><th>Đã XM</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${U.map(u => {
     const isRev = u.role === "reviewer";
     const a = isRev ? [] : R.filter(r => r.ctv == u.u);
+    const done = isRev ? 0 : a.filter(isVerified).length;
     const isOpen = !isRev && EXPANDED_CTV.has(u.u);
     const histCount = isRev ? 0 : getCtvAssignHistory(u.u, a).length;
-    const subHint = histCount ? `${histCount} đợt ${isOpen ? "▴" : "▾"}` : (isOpen ? "▴" : "▾");
+    const subHint = histCount ? ` <span class="ctv-sub">(${histCount} đợt ${isOpen ? "▴" : "▾"})</span>` : ` <span class="ctv-sub">${isOpen ? "▴" : "▾"}</span>`;
     const roleTag = isRev
       ? '<span class="tag v">Người kiểm duyệt</span>'
       : '<span class="tag p">Cộng tác viên</span>';
-    const assignCell = isRev
-      ? '<td style="color:var(--mut)">—</td>'
-      : `<td class="ctv-cell${isOpen ? " open" : ""}">
-          <div class="ctv-sum"><span>${a.length.toLocaleString("vi-VN")}</span><span class="ctv-sub">${subHint}</span></div>
-          ${isOpen ? renderCtvAssignBox(u.u, a) : ""}
-        </td>`;
     const xmCell = isRev
       ? '<td style="color:var(--mut)">—</td>'
-      : `<td>${a.filter(isVerified).length} (${pc(a.filter(isVerified).length, a.length)})</td>`;
-    return `<tr${isRev ? "" : ` class="row" onclick="toggleCtvHistory('${esc(u.u)}')" title="Bấm để xem/ẩn chi tiết các lần được giao của ${esc(u.n)}"`}>
-      <td><b>${esc(u.n)}</b></td>
+      : `<td style="white-space:nowrap"><b>${done.toLocaleString("vi-VN")}</b>/${a.length.toLocaleString("vi-VN")} (${pcInt(done, a.length)})</td>`;
+    const mainRow = `<tr${isRev ? "" : ` class="row" onclick="toggleCtvHistory('${esc(u.u)}')" title="Bấm để xem/ẩn chi tiết các lần được giao của ${esc(u.n)}"`}>
+      <td><b>${esc(u.n)}</b>${isRev ? "" : subHint}</td>
       <td><code>${esc(u.u)}</code></td>
       <td>${roleTag}</td>
       <td>${esc(u.ph)}</td>
-      ${assignCell}
       ${xmCell}
       <td><span class="tag ${u.lock ? "r" : "c"}">${u.lock ? "Đã khóa" : "Hoạt động"}</span></td>
       <td style="white-space:nowrap" onclick="event.stopPropagation()">${isRev ? "" : `<button class="tg" onclick="go('ls','${u.u}')">Xem danh sách</button> `}<button class="tg" onclick="editU('${esc(u.u)}')">Sửa</button> <button class="tg" onclick="lockU('${esc(u.u)}',${u.lock ? 0 : 1})">${u.lock ? "Mở khóa" : "Khóa"}</button> <button class="tg" onclick="pw('${esc(u.u)}')">Đặt lại MK</button> <button class="tg del" onclick="delU('${esc(u.u)}')">Xóa</button></td>
     </tr>`;
+    const detailRow = isOpen
+      ? `<tr class="ctv-hist-row"><td colspan="7">${renderCtvAssignBox(u.u, a)}</td></tr>`
+      : "";
+    return mainRow + detailRow;
   }).join("")}</tbody></table></div>`;
 }
 
