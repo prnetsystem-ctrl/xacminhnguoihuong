@@ -327,7 +327,7 @@ function sortOldestFirst(arr) {
 }
 
 /* ---------- Bộ nhớ đệm bền vững IndexedDB (v3 - tự đồng bộ thứ tự tuổi mới) ---------- */
-const IDB_NAME = "bhxh_xm_db_v5";
+const IDB_NAME = "bhxh_xm_db_v6";
 function idbOpen() {
   return new Promise(resolve => {
     try {
@@ -398,7 +398,10 @@ function setLoginWait(text) {
 
 let U = [], R = [], AREAS = [...DEFAULT_AREAS], CUR_GID = DEFAULT_GID, CUR_AREA = "Tất cả (03 khu vực)", TOKEN = "";
 let me = null, tab = "", sel = new Set(), pre = "", preSt = "", vis = [];
-let CLIENT_DATA_VER = "", LAST_PICKED_CTV = "", SYNC_TIMER = null, SYNC_NOTICE = "";
+let CLIENT_DATA_VER = "", CLIENT_USER_VER = "", CLIENT_CTV_VER = "", CLIENT_SEQ = 0;
+let LAST_PICKED_CTV = "", SYNC_TIMER = null, SYNC_NOTICE = "";
+let SYNC_IN_FLIGHT = false, SYNC_ERR_COUNT = 0, LAST_SYNC_CHECK_AT = 0, LAST_ACTIVE_AT = Date.now();
+let PENDING_DELTA = null, PENDING_FULL_RELOAD = false, SAVE_CACHE_TIMER = null;
 let ASSIGN_LOGS = [];
 let ACTIVE_UID = "";
 const EXPANDED_CTV = new Set();
@@ -415,6 +418,17 @@ function closeDr(clearActive) {
   if (clearActive && ACTIVE_UID) {
     ACTIVE_UID = "";
     syncActiveRowUI();
+  }
+  if (!clearActive) {
+    if (PENDING_FULL_RELOAD) {
+      PENDING_FULL_RELOAD = false;
+      PENDING_DELTA = null;
+      reload(0, false, true);
+    } else if (PENDING_DELTA) {
+      const p = PENDING_DELTA;
+      PENDING_DELTA = null;
+      applyDeltaSync(p);
+    }
   }
 }
 const AREA_CACHE = {};
@@ -452,6 +466,36 @@ const pcInt = (d, t) => t ? Math.round((d / t) * 100) + "%" : "0%";
 const cleanErr = e => String((e && e.message) || e).replace(/^(Error|Exception):\s*/, "").replace(/^PHIEN_HET_HAN:\s*/, "");
 
 /* Giải nén mảng gọn từ getData; đảm bảo v = null nếu tt không nằm trong 1..7 */
+function unpackOneCompact(a) {
+  const gid = a[15] || DEFAULT_AREAS[0].gid;
+  const area = a[16] || "Tân Sơn Hòa";
+  const ad = a[9] || "";
+  const rawV = a[13];
+  const validV = (rawV && +rawV[0] >= 1 && +rawV[0] <= 7 && TT[+rawV[0]]) ? {
+    tt: +rawV[0],
+    adj: {
+      bhxh: rawV[10] || "",
+      cccd: rawV[1] || "",
+      ngay: rawV[2] || "",
+      noi: rawV[3] || "",
+      dc: rawV[4] || "",
+      sdt: rawV[5] || ""
+    },
+    ngay: rawV[6], ht: rawV[7], ten: rawV[8], gc: rawV[9]
+  } : null;
+
+  return {
+    uid: gid + "_" + a[0],
+    i: a[0], gid: gid, area: area,
+    stt: a[1], n: a[2], dob: a[3], sex: a[4], w: a[5], t: a[6],
+    c: a[7], ph: a[8], ad: ad, nc: a[10], noc: a[11], ctv: a[12],
+    bhxh: a[17] || "",
+    at: a[18] || "",
+    missAd: isMissingAddress(ad),
+    v: validV,
+    files: a[14] ? String(a[14]).split("\n").filter(Boolean) : []
+  };
+}
 function unpackRows(d) {
   if (!d || !d.rows) return [];
   if (!d.compact) {
@@ -460,36 +504,7 @@ function unpackRows(d) {
       v: (row.v && +row.v.tt >= 1 && +row.v.tt <= 7 && TT[+row.v.tt]) ? row.v : null
     }));
   }
-  return d.rows.map(a => {
-    const gid = a[15] || DEFAULT_AREAS[0].gid;
-    const area = a[16] || "Tân Sơn Hòa";
-    const ad = a[9] || "";
-    const rawV = a[13];
-    const validV = (rawV && +rawV[0] >= 1 && +rawV[0] <= 7 && TT[+rawV[0]]) ? {
-      tt: +rawV[0],
-      adj: {
-        bhxh: rawV[10] || "",
-        cccd: rawV[1] || "",
-        ngay: rawV[2] || "",
-        noi: rawV[3] || "",
-        dc: rawV[4] || "",
-        sdt: rawV[5] || ""
-      },
-      ngay: rawV[6], ht: rawV[7], ten: rawV[8], gc: rawV[9]
-    } : null;
-
-    return {
-      uid: gid + "_" + a[0],
-      i: a[0], gid: gid, area: area,
-      stt: a[1], n: a[2], dob: a[3], sex: a[4], w: a[5], t: a[6],
-      c: a[7], ph: a[8], ad: ad, nc: a[10], noc: a[11], ctv: a[12],
-      bhxh: a[17] || "",
-      at: a[18] || "",
-      missAd: isMissingAddress(ad),
-      v: validV,
-      files: a[14] ? String(a[14]).split("\n").filter(Boolean) : []
-    };
-  });
+  return d.rows.map(unpackOneCompact);
 }
 
 const hasGAS = () => typeof google !== "undefined" && google.script && google.script.run;
@@ -526,7 +541,10 @@ const warn = e => { $("main").insertAdjacentHTML("afterbegin", `<p class="sx">${
 
 function saveSessionMeta() {
   try {
-    sessionStorage.setItem("tk", JSON.stringify({ t: TOKEN, m: me, gid: CUR_GID, ver: CLIENT_DATA_VER }));
+    sessionStorage.setItem("tk", JSON.stringify({
+      t: TOKEN, m: me, gid: CUR_GID,
+      ver: CLIENT_DATA_VER, userVer: CLIENT_USER_VER, ctvVer: CLIENT_CTV_VER, seq: CLIENT_SEQ
+    }));
   } catch (x) {}
 }
 
@@ -534,11 +552,44 @@ async function saveToLocalCache() {
   if (!me || !me.u) return;
   await idbSet("cache_" + me.u, {
     ver: CLIENT_DATA_VER,
+    userVer: CLIENT_USER_VER,
+    ctvVer: CLIENT_CTV_VER,
+    seq: CLIENT_SEQ,
     areas: AREAS,
     users: U,
     assignLogs: ASSIGN_LOGS,
     cacheMap: AREA_CACHE
   });
+}
+
+function dropPendingDeltaRow(uid) {
+  if (!PENDING_DELTA || !Array.isArray(PENDING_DELTA.patches)) return;
+  PENDING_DELTA.patches = PENDING_DELTA.patches.filter(p => {
+    if (!p) return false;
+    if (p.op === "del") return (p.gid + "_" + p.id) !== uid;
+    if (p.op === "upsert" && Array.isArray(p.row)) return ((p.row[15] || DEFAULT_AREAS[0].gid) + "_" + p.row[0]) !== uid;
+    return true;
+  });
+  if (!PENDING_DELTA.patches.length && !PENDING_DELTA.usersChanged && !PENDING_DELTA.logsChanged) {
+    PENDING_DELTA = null;
+  }
+}
+
+function scheduleSaveLocalCache() {
+  if (SAVE_CACHE_TIMER) clearTimeout(SAVE_CACHE_TIMER);
+  SAVE_CACHE_TIMER = setTimeout(() => {
+    SAVE_CACHE_TIMER = null;
+    saveToLocalCache();
+  }, 1200);
+}
+
+function captureSyncVersions(d) {
+  if (!d) return;
+  if (d.dataVer != null && d.dataVer !== "") CLIENT_DATA_VER = String(d.dataVer);
+  if (d.ver != null && d.ver !== "") CLIENT_DATA_VER = String(d.ver);
+  if (d.userVer != null && d.userVer !== "") CLIENT_USER_VER = String(d.userVer);
+  if (d.ctvVer != null && d.ctvVer !== "") CLIENT_CTV_VER = String(d.ctvVer);
+  if (d.seq != null && !isNaN(+d.seq)) CLIENT_SEQ = +d.seq;
 }
 
 function applyDataset(d, gidKey) {
@@ -547,7 +598,7 @@ function applyDataset(d, gidKey) {
   if (d.users) U = d.users;
   if (Array.isArray(d.assignLogs)) ASSIGN_LOGS = d.assignLogs;
   if (d.areas && d.areas.length) AREAS = d.areas;
-  if (d.dataVer) CLIENT_DATA_VER = String(d.dataVer);
+  captureSyncVersions(d);
   if (d.meName && me && me.n !== d.meName) {
     me.n = d.meName;
   }
@@ -610,6 +661,8 @@ async function prefetchAdminAllAreas(areasList) {
       if (item.data.users) latestUsers = item.data.users;
       if (Array.isArray(item.data.assignLogs)) ASSIGN_LOGS = item.data.assignLogs;
       if (item.data.dataVer) latestVer = String(item.data.dataVer);
+      if (item.data.userVer) CLIENT_USER_VER = String(item.data.userVer);
+      if (item.data.seq != null && +item.data.seq > CLIENT_SEQ) CLIENT_SEQ = +item.data.seq;
       AREA_CACHE[item.gid] = { rows: unpacked, users: latestUsers };
       merged = merged.concat(unpacked);
     });
@@ -645,7 +698,7 @@ async function login() {
     const r = await call("login", u, p);
     TOKEN = r.token;
     me = { role: r.role, u: r.u, n: r.n };
-    if (r.dataVer) CLIENT_DATA_VER = String(r.dataVer);
+    captureSyncVersions(r);
     if (r.areas) AREAS = r.areas;
     if (r.users) U = r.users;
     if (Array.isArray(r.assignLogs)) ASSIGN_LOGS = r.assignLogs;
@@ -683,6 +736,10 @@ async function enter(alreadyLoaded, areasForPrefetch) {
 
   const cachedLocal = await idbGet("cache_" + me.u);
   if (cachedLocal && cachedLocal.cacheMap && cachedLocal.cacheMap[String(CUR_GID)]) {
+    if (cachedLocal.ver) CLIENT_DATA_VER = String(cachedLocal.ver);
+    if (cachedLocal.userVer) CLIENT_USER_VER = String(cachedLocal.userVer);
+    if (cachedLocal.ctvVer) CLIENT_CTV_VER = String(cachedLocal.ctvVer);
+    if (cachedLocal.seq != null) CLIENT_SEQ = +cachedLocal.seq || 0;
     if (cachedLocal.areas) AREAS = cachedLocal.areas;
     if (cachedLocal.users) U = cachedLocal.users;
     if (Array.isArray(cachedLocal.assignLogs)) ASSIGN_LOGS = cachedLocal.assignLogs;
@@ -723,10 +780,16 @@ async function reload(first, bypassCache, isAutoSync) {
     render();
     return;
   }
+  if ($("btnReload")) $("btnReload").disabled = true;
   showBar();
   try {
     const prevCount = R.length;
     const d = await api("getData", CUR_GID, !!bypassCache);
+    if ((bypassCache || isAutoSync) && String(CUR_GID) !== "all") {
+      Object.keys(AREA_CACHE).forEach(other => {
+        if (other !== String(CUR_GID)) delete AREA_CACHE[other];
+      });
+    }
     applyDataset(d, CUR_GID);
 
     if (isAutoSync && me && me.role === "ctv") {
@@ -742,45 +805,194 @@ async function reload(first, bypassCache, isAutoSync) {
   } catch (e) {
     if (!first && !isAutoSync) warn(e);
   } finally {
+    if ($("btnReload")) $("btnReload").disabled = false;
     hideBar();
   }
 }
 
+function getNextSyncDelayMs() {
+  const isIdle = (Date.now() - LAST_ACTIVE_AT) > 5 * 60 * 1000;
+  let baseMs = isIdle
+    ? 180000
+    : (me && me.role === "admin" ? 45000 : me && me.role === "reviewer" ? 90000 : 60000);
+  if (SYNC_ERR_COUNT > 0) {
+    baseMs = Math.min(300000, baseMs * Math.pow(2, Math.min(SYNC_ERR_COUNT, 3)));
+  }
+  // Jitter ±15% để ~88 người dùng không dồn request cùng 1 giây
+  const jitter = 0.85 + Math.random() * 0.30;
+  return Math.round(baseMs * jitter);
+}
+
+function applyDeltaSync(st) {
+  let addedCount = 0;
+  let removedCount = 0;
+  let anyRowMutated = false;
+  const needSortByKey = {};
+
+  if (st.usersChanged && Array.isArray(st.users)) {
+    U = st.users;
+    Object.values(AREA_CACHE).forEach(c => { if (c) c.users = U; });
+    anyRowMutated = true;
+  }
+  if (st.logsChanged && Array.isArray(st.assignLogs)) {
+    ASSIGN_LOGS = st.assignLogs;
+    anyRowMutated = true;
+  }
+
+  const patches = Array.isArray(st.patches) ? st.patches : [];
+  patches.forEach(p => {
+    if (!p) return;
+    if (p.op === "del") {
+      const uid = p.gid + "_" + p.id;
+      const gKey = String(p.gid);
+      if (AREA_CACHE[gKey] && Array.isArray(AREA_CACHE[gKey].rows)) {
+        const before = AREA_CACHE[gKey].rows.length;
+        AREA_CACHE[gKey].rows = AREA_CACHE[gKey].rows.filter(x => x.uid !== uid);
+        if (AREA_CACHE[gKey].rows.length !== before) removedCount++;
+      }
+      if (AREA_CACHE["all"] && Array.isArray(AREA_CACHE["all"].rows)) {
+        AREA_CACHE["all"].rows = AREA_CACHE["all"].rows.filter(x => x.uid !== uid);
+      }
+      anyRowMutated = true;
+    } else if (p.op === "upsert" && Array.isArray(p.row)) {
+      const obj = unpackOneCompact(p.row);
+      const gKey = String(obj.gid);
+      [gKey, "all"].forEach(k => {
+        if (!AREA_CACHE[k] || !Array.isArray(AREA_CACHE[k].rows)) return;
+        const arr = AREA_CACHE[k].rows;
+        const idx = arr.findIndex(x => x.uid === obj.uid);
+        if (idx >= 0) {
+          arr[idx] = obj;
+        } else {
+          arr.push(obj);
+          needSortByKey[k] = true;
+          if (k === "all") addedCount++;
+        }
+      });
+      anyRowMutated = true;
+    }
+  });
+
+  Object.keys(needSortByKey).forEach(k => {
+    if (AREA_CACHE[k] && Array.isArray(AREA_CACHE[k].rows)) {
+      sortOldestFirst(AREA_CACHE[k].rows);
+    }
+  });
+
+  if (AREA_CACHE[String(CUR_GID)]) {
+    R = AREA_CACHE[String(CUR_GID)].rows;
+  }
+  captureSyncVersions(st);
+  saveSessionMeta();
+  scheduleSaveLocalCache();
+
+  if (me && me.role === "ctv" && (addedCount > 0 || removedCount > 0)) {
+    const parts = [];
+    if (addedCount > 0) parts.push(`+${addedCount} hồ sơ mới được phân công`);
+    if (removedCount > 0) parts.push(`thu hồi ${removedCount} hồ sơ`);
+    SYNC_NOTICE = `Đã tự động đồng bộ ${parts.join(", ")}!`;
+  }
+  if (anyRowMutated) render();
+}
+
+function scheduleNextSync() {
+  if (SYNC_TIMER) { clearTimeout(SYNC_TIMER); SYNC_TIMER = null; }
+  if (!TOKEN || !me || document.hidden) return;
+  SYNC_TIMER = setTimeout(async () => {
+    await runSyncCheck(false);
+    scheduleNextSync();
+  }, getNextSyncDelayMs());
+}
+
 async function runSyncCheck(forceReloadIfUnknown) {
-  if (!TOKEN || !me) return;
+  if (!TOKEN || !me || SYNC_IN_FLIGHT) return;
+  const now = Date.now();
+  if (!forceReloadIfUnknown && (now - LAST_SYNC_CHECK_AT) < 15000) return;
+  if (document.hidden && !forceReloadIfUnknown) return;
+
+  SYNC_IN_FLIGHT = true;
+  LAST_SYNC_CHECK_AT = now;
   try {
-    const st = await api("checkSync", CLIENT_DATA_VER);
+    const payload = {
+      ver: CLIENT_DATA_VER,
+      userVer: CLIENT_USER_VER,
+      ctvVer: CLIENT_CTV_VER,
+      seq: CLIENT_SEQ
+    };
+    const st = await api("checkSync", payload);
+    SYNC_ERR_COUNT = 0;
     if (st && st.meName && me.n !== st.meName) {
       me.n = st.meName;
       saveSessionMeta();
       const whoEl = $("who");
       if (whoEl) whoEl.textContent = roleLabel(me.role) + me.n;
     }
-    if (st && (st.changed || (forceReloadIfUnknown && !CLIENT_DATA_VER))) {
-      if ($("dr") && $("dr").classList.contains("o")) {
-        CLIENT_DATA_VER = String(st.ver || "");
-        saveSessionMeta();
-        return;
+    const drawerOpen = Boolean($("dr") && $("dr").classList.contains("o"));
+    if (st && st.changed) {
+      if (st.mode === "delta") {
+        if (drawerOpen) {
+          PENDING_DELTA = st;
+        } else {
+          applyDeltaSync(st);
+        }
+      } else {
+        if (drawerOpen) {
+          PENDING_DELTA = null;
+          PENDING_FULL_RELOAD = true;
+          return;
+        }
+        PENDING_FULL_RELOAD = false;
+        await reload(0, false, true);
       }
-      await reload(0, false, true);
+    } else if (st) {
+      captureSyncVersions(st);
+      saveSessionMeta();
+      if (forceReloadIfUnknown && !CLIENT_DATA_VER && !drawerOpen) {
+        await reload(0, false, true);
+      }
     }
-  } catch (e) {}
+  } catch (e) {
+    SYNC_ERR_COUNT = Math.min(SYNC_ERR_COUNT + 1, 5);
+  } finally {
+    SYNC_IN_FLIGHT = false;
+  }
 }
 
 function startAutoSync() {
   stopAutoSync();
-  SYNC_TIMER = setInterval(() => runSyncCheck(false), 12000);
+  scheduleNextSync();
 }
 function stopAutoSync() {
-  if (SYNC_TIMER) { clearInterval(SYNC_TIMER); SYNC_TIMER = null; }
+  if (SYNC_TIMER) { clearTimeout(SYNC_TIMER); SYNC_TIMER = null; }
 }
-window.addEventListener("focus", () => { if (TOKEN && me) runSyncCheck(false); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && TOKEN && me) runSyncCheck(false); });
+["mousemove", "keydown", "touchstart", "scroll"].forEach(evName => {
+  window.addEventListener(evName, () => {
+    const wasIdle = (Date.now() - LAST_ACTIVE_AT) > 5 * 60 * 1000;
+    LAST_ACTIVE_AT = Date.now();
+    if (wasIdle && TOKEN && me && !document.hidden) scheduleNextSync();
+  }, { passive: true });
+});
+window.addEventListener("focus", () => {
+  if (TOKEN && me && !document.hidden) {
+    runSyncCheck(false).finally(scheduleNextSync);
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    stopAutoSync();
+  } else if (TOKEN && me) {
+    LAST_ACTIVE_AT = Date.now();
+    runSyncCheck(false).finally(scheduleNextSync);
+  }
+});
 
 function logout(msg, silent) {
   stopAutoSync();
+  if (SAVE_CACHE_TIMER) { clearTimeout(SAVE_CACHE_TIMER); SAVE_CACHE_TIMER = null; }
+  PENDING_DELTA = null; PENDING_FULL_RELOAD = false;
   if (TOKEN && !silent && (hasGAS() || getApiUrl())) call("logout", TOKEN).catch(() => {});
-  TOKEN = ""; me = null; R = []; U = []; ASSIGN_LOGS = []; sel.clear(); EXPANDED_CTV.clear(); SYNC_NOTICE = ""; CLIENT_DATA_VER = "";
+  TOKEN = ""; me = null; R = []; U = []; ASSIGN_LOGS = []; sel.clear(); EXPANDED_CTV.clear(); SYNC_NOTICE = "";
+  CLIENT_DATA_VER = ""; CLIENT_USER_VER = ""; CLIENT_CTV_VER = ""; CLIENT_SEQ = 0; SYNC_ERR_COUNT = 0;
   Object.keys(AREA_CACHE).forEach(k => delete AREA_CACHE[k]);
   idbClear();
   try { sessionStorage.removeItem("tk"); } catch (x) {}
@@ -1149,6 +1361,11 @@ async function assign() {
       }
     });
     appendLocalAssignLogs(newlyAssigned, u, res && res.logs);
+    uidSet.forEach(uid => dropPendingDeltaRow(uid));
+    if (res && res.seq != null && +res.seq === CLIENT_SEQ + 1) {
+      captureSyncVersions(res);
+      saveSessionMeta();
+    }
     sel.clear();
     await saveToLocalCache();
     render();
@@ -1499,6 +1716,11 @@ async function executeBulkAssign() {
       if (uidSet.has(row.uid) && !row.ctv) row.ctv = ctv;
     });
     appendLocalAssignLogs(newlyAssigned, ctv, res && res.logs);
+    uidSet.forEach(uid => dropPendingDeltaRow(uid));
+    if (res && res.seq != null && +res.seq === CLIENT_SEQ + 1) {
+      captureSyncVersions(res);
+      saveSessionMeta();
+    }
     await saveToLocalCache();
     closeDr();
     render();
@@ -2468,9 +2690,14 @@ async function handleUpload(uid, inputEl) {
       const prepared = await compressIfImage(files[idx]);
       const res = await api("uploadFile", r.i, r.gid, prepared.name, prepared.mime, prepared.base64);
       r.files = res.allLinks ? res.allLinks.split("\n").filter(Boolean) : [...(r.files || []), res.url];
+      dropPendingDeltaRow(uid);
+      if (res && res.seq != null && +res.seq === CLIENT_SEQ + 1) {
+        captureSyncVersions(res);
+        saveSessionMeta();
+      }
       renderFileList(uid);
     }
-    await saveToLocalCache();
+    scheduleSaveLocalCache();
     st.className = "ok";
     st.textContent = "Đã đồng bộ thành công lên Drive (Thư mục: " + r.area + " / " + (r.ctv || me.u) + ")";
     inputEl.value = "";
@@ -2627,15 +2854,21 @@ async function save(uid) {
   showBar();
   try {
     const payload = { tt, adj, ngay: ngayXM, ht: +g("f_h"), ten: g("f_t"), gc: g("f_g") };
-    await api("saveResult", r.i, payload, r.gid);
+    const sr = await api("saveResult", r.i, payload, r.gid);
     r.v = payload;
+    if (sr && sr.at) r.at = sr.at;
     Object.values(AREA_CACHE).forEach(c => {
       if (c && c.rows) {
         const hit = c.rows.find(x => x.uid === uid);
-        if (hit) hit.v = payload;
+        if (hit) { hit.v = payload; if (sr && sr.at) hit.at = sr.at; }
       }
     });
-    await saveToLocalCache();
+    dropPendingDeltaRow(uid);
+    if (sr && sr.seq != null && +sr.seq === CLIENT_SEQ + 1) {
+      captureSyncVersions(sr);
+      saveSessionMeta();
+    }
+    scheduleSaveLocalCache();
     closeDr();
     render();
   } catch (x) {
@@ -2662,7 +2895,10 @@ try {
   if (z && z.t && (hasGAS() || getApiUrl())) {
     TOKEN = z.t; me = z.m;
     if (z.gid) CUR_GID = z.gid;
-    if (z.ver) CLIENT_DATA_VER = z.ver;
+    if (z.ver) CLIENT_DATA_VER = String(z.ver);
+    if (z.userVer) CLIENT_USER_VER = String(z.userVer);
+    if (z.ctvVer) CLIENT_CTV_VER = String(z.ctvVer);
+    if (z.seq != null) CLIENT_SEQ = +z.seq || 0;
     enter(false);
   }
 } catch (e) {}
