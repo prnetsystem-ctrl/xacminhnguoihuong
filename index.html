@@ -409,10 +409,10 @@ function syncActiveRowUI() {
     tr.classList.toggle("verifying", Boolean(ACTIVE_UID && tr.dataset.uid === ACTIVE_UID));
   });
 }
-function closeDr() {
+function closeDr(clearActive) {
   closeAllCals();
   if ($("dr")) $("dr").classList.remove("o");
-  if (ACTIVE_UID) {
+  if (clearActive && ACTIVE_UID) {
     ACTIVE_UID = "";
     syncActiveRowUI();
   }
@@ -784,7 +784,7 @@ function logout(msg, silent) {
   Object.keys(AREA_CACHE).forEach(k => delete AREA_CACHE[k]);
   idbClear();
   try { sessionStorage.removeItem("tk"); } catch (x) {}
-  closeDr();
+  closeDr(true);
   $("app").hidden = true;
   $("login").hidden = false;
   setLoginErr(msg || "");
@@ -879,7 +879,6 @@ function getAreaAssignMetrics(gid, name) {
 }
 
 function openAreaAssignDetail(gid) {
-  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
   const areaObj = AREAS.find(a => String(a.gid) === String(gid));
   if (!areaObj) return;
   const m = getAreaAssignMetrics(areaObj.gid, areaObj.name);
@@ -1172,7 +1171,6 @@ let BULK_ASSIGNED = [];
 let BULK_MISSING = [];
 
 function openBulkAssign(presetGid, presetFromStt) {
-  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
   const initScope = presetGid != null ? String(presetGid) : String(CUR_GID);
   const ctvOpts = `<option value="">-- Chọn CTV --</option>` + ctvUsers().filter(u => !u.lock).map(u => `<option value="${u.u}"${LAST_PICKED_CTV === u.u ? " selected" : ""}>${esc(u.n)} (${esc(u.u)})</option>`).join("");
   const scopeOpts = [
@@ -1709,7 +1707,6 @@ function computeMonthlyReport(month, year, scope, ctvFilter) {
 }
 
 function openMonthlyReport() {
-  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
   const now = new Date();
   const curM = now.getMonth() + 1;
   const curY = now.getFullYear();
@@ -2051,7 +2048,6 @@ function renderCtvAssignBox(u, assignedRows) {
 }
 
 function openEditLogDate(u, idx) {
-  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
   const hist = LAST_HIST_MAP[u] || [];
   const it = hist[idx];
   if (!it) return;
@@ -2190,7 +2186,6 @@ async function addU() {
 }
 
 function editU(u) {
-  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
   const x = U.find(item => item.u === u);
   if (!x) return;
   const curRole = x.role === "reviewer" ? "reviewer" : "ctv";
@@ -2245,7 +2240,6 @@ async function saveEditU(u) {
 }
 
 function delU(u) {
-  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
   const x = U.find(item => item.u === u);
   if (!x) return;
   const allPool = AREA_CACHE["all"] ? AREA_CACHE["all"].rows : R;
@@ -2315,7 +2309,6 @@ async function lockU(u, f) {
 }
 
 function pw(u) {
-  if (ACTIVE_UID) { ACTIVE_UID = ""; syncActiveRowUI(); }
   $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button><h3>${u ? "Đặt lại mật khẩu: " + esc(nm(u)) : "Đổi mật khẩu"}</h3>${u ? "" : '<label>Mật khẩu hiện tại<input id="p0" type="password"></label>'}<label>Mật khẩu mới (từ 3 ký tự)<input id="p1" type="password"></label><p id="er" class="sx"></p><button class="cta" onclick="pwSave(${u ? "'" + esc(u) + "'" : "null"})">Lưu</button>`;
   $("dr").classList.add("o");
 }
