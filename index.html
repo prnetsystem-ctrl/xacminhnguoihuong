@@ -284,8 +284,9 @@ const TT = {
 const HT = {
   1: "XM qua điện thoại",
   2: "XM tại địa chỉ",
-  3: "Người hưởng trực tiếp đến XM khi nhận được thư của BĐ",
-  4: "Người hưởng điện thoại đến XM khi nhận được thư của BĐ"
+  3: "XM theo yêu cầu BHXH",
+  4: "Người hưởng trực tiếp đến XM khi nhận được thư của BĐ",
+  5: "Người hưởng điện thoại đến XM khi nhận được thư của BĐ"
 };
 
 /* Link Web App Google Apps Script */
@@ -358,7 +359,7 @@ function sortOldestFirst(arr) {
 }
 
 /* ---------- Bộ nhớ đệm bền vững IndexedDB (v3 - tự đồng bộ thứ tự tuổi mới) ---------- */
-const IDB_NAME = "bhxh_xm_db_v7";
+const IDB_NAME = "bhxh_xm_db_v8";
 function idbOpen() {
   return new Promise(resolve => {
     try {
@@ -3293,7 +3294,7 @@ ${chkHtml}
 <label>Tình trạng (chọn 1 trong 7) <span class="req">*</span>
   <select id="f_tt" required onchange="this.classList.remove('err-field')">${opt(TT, v.tt)}</select>
 </label>
-<label>Hình thức xác minh (chọn 1 trong 4) <span class="req">*</span>
+<label>Hình thức xác minh (chọn 1 trong 5) <span class="req">*</span>
   <select id="f_h" required onchange="this.classList.remove('err-field')">${opt(HT, v.ht)}</select>
 </label>
 <label>Ngày xác minh (ngày/tháng/năm)
@@ -3335,7 +3336,7 @@ async function save(uid) {
   if ($("f_h")) $("f_h").classList.toggle("err-field", !ht);
   if (!tt && !ht) {
     if ($("f_tt")) $("f_tt").focus();
-    return e.textContent = "Vui lòng bắt buộc chọn Tình trạng (1 trong 7) và Hình thức xác minh (1 trong 4)";
+    return e.textContent = "Vui lòng bắt buộc chọn Tình trạng (1 trong 7) và Hình thức xác minh (1 trong 5)";
   }
   if (!tt) {
     if ($("f_tt")) $("f_tt").focus();
@@ -3343,7 +3344,7 @@ async function save(uid) {
   }
   if (!ht) {
     if ($("f_h")) $("f_h").focus();
-    return e.textContent = "Vui lòng bắt buộc chọn Hình thức xác minh (1 trong 4) trước khi xác minh";
+    return e.textContent = "Vui lòng bắt buộc chọn Hình thức xác minh (1 trong 5) trước khi xác minh";
   }
   if (!ngayXM || !g("f_t")) {
     return e.textContent = "Cần nhập đầy đủ: ngày xác minh và tên người xác minh";
