@@ -18,10 +18,10 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Helvetica Neue
 #topLoader::after{content:"";position:absolute;top:0;bottom:0;left:-35%;width:35%;background:var(--red);animation:slideBar 1s infinite ease-in-out}
 @keyframes slideBar{0%{left:-35%}100%{left:100%}}
 
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 24px;height:64px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 18px;height:64px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
 header::-webkit-scrollbar{display:none}
 .logo{font-weight:700;letter-spacing:.18em;font-size:13px;white-space:nowrap;flex-shrink:0}
-nav{display:flex;gap:18px;flex:1 0 auto;align-items:center}
+nav{display:flex;gap:14px;flex:1 0 auto;align-items:center}
 nav a{color:var(--fg);text-decoration:none;font-size:14px;font-weight:400;padding:19px 0;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0}
 nav a.on{border-color:var(--red);font-weight:400}
 #who{white-space:nowrap;flex-shrink:0;margin-left:8px}
@@ -133,6 +133,30 @@ td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.r
 .note-cell.empty{color:var(--mut)}
 .prog{height:6px;background:var(--soft);margin:6px 0}.prog i{display:block;height:100%;background:var(--red)}
 .banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--red);padding:10px 16px;margin-bottom:20px;font-size:13px}
+
+
+/* Thông báo nội bộ */
+.nav-badge{display:inline-block;min-width:18px;height:18px;padding:0 5px;margin-left:5px;border-radius:999px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;line-height:18px;text-align:center;vertical-align:1px}
+.notif-toast{padding:11px 14px;margin-bottom:14px;border-radius:3px;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--blue);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.notif-toast.important{border-left-color:var(--red);background:rgba(213,0,28,.06)}
+.notif-toast.assign{border-left-color:var(--blue);background:rgba(29,78,216,.06)}
+.notif-toast-txt{flex:1;min-width:220px;line-height:1.45}
+.notif-card{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:3px;padding:14px 16px;margin-top:12px;background:var(--bg)}
+.notif-card.unread{background:var(--soft);border-left-color:var(--blue)}
+.notif-card.important{border-left-color:var(--red)}
+.notif-card.assign{border-left-color:var(--blue)}
+.notif-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.notif-title{font-size:15px;font-weight:600;color:var(--fg);line-height:1.4}
+.notif-meta{font-size:12px;color:var(--mut);margin-top:3px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.notif-body{margin-top:10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;color:var(--fg)}
+.notif-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.notif-readers{margin-top:8px;padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:3px;font-size:12px;line-height:1.55}
+.nt-picker{border:1px solid var(--line);border-radius:3px;padding:10px;background:var(--soft);margin-top:10px}
+.nt-pick-list{max-height:190px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:8px}
+.nt-pick-item{display:flex;align-items:center;gap:7px;padding:6px 8px;background:var(--bg);border:1px solid var(--line);border-radius:2px;font-size:12.5px;cursor:pointer}
+.nt-pick-item input{min-width:0;margin:0}
+.nt-form-grid{display:grid;grid-template-columns:1fr 220px;gap:10px;margin-top:12px}
+@media(max-width:640px){.nt-form-grid{grid-template-columns:1fr}}
 
 /* Drawer xác minh & Modal giao hàng loạt */
 #dr{position:fixed;inset:0 0 0 auto;width:min(560px,100%);background:var(--bg);border-left:1px solid var(--line);padding:calc(20px + env(safe-area-inset-top,0px)) 24px 36px;overflow:auto;transform:translateX(100%);transition:transform .22s;z-index:20;box-shadow:-4px 0 24px rgba(0,0,0,.14)}
@@ -327,7 +351,7 @@ function sortOldestFirst(arr) {
 }
 
 /* ---------- Bộ nhớ đệm bền vững IndexedDB (v3 - tự đồng bộ thứ tự tuổi mới) ---------- */
-const IDB_NAME = "bhxh_xm_db_v6";
+const IDB_NAME = "bhxh_xm_db_v7";
 function idbOpen() {
   return new Promise(resolve => {
     try {
@@ -403,6 +427,8 @@ let LAST_PICKED_CTV = "", SYNC_TIMER = null, SYNC_NOTICE = "";
 let SYNC_IN_FLIGHT = false, SYNC_ERR_COUNT = 0, LAST_SYNC_CHECK_AT = 0, LAST_ACTIVE_AT = Date.now();
 let PENDING_DELTA = null, PENDING_FULL_RELOAD = false, SAVE_CACHE_TIMER = null;
 let ASSIGN_LOGS = [];
+let NOTIFS = [], CLIENT_NOTIF_VER = "", NOTIF_BANNER_DISMISSED_ID = "";
+let NT_SCOPE = "all", NT_SELECTED = new Set(), NT_PICK_Q = "", NT_READERS_OPEN = new Set();
 let ACTIVE_UID = "";
 const EXPANDED_CTV = new Set();
 function syncActiveRowUI() {
@@ -543,7 +569,8 @@ function saveSessionMeta() {
   try {
     sessionStorage.setItem("tk", JSON.stringify({
       t: TOKEN, m: me, gid: CUR_GID,
-      ver: CLIENT_DATA_VER, userVer: CLIENT_USER_VER, ctvVer: CLIENT_CTV_VER, seq: CLIENT_SEQ
+      ver: CLIENT_DATA_VER, userVer: CLIENT_USER_VER, ctvVer: CLIENT_CTV_VER,
+      seq: CLIENT_SEQ, notifVer: CLIENT_NOTIF_VER
     }));
   } catch (x) {}
 }
@@ -555,6 +582,8 @@ async function saveToLocalCache() {
     userVer: CLIENT_USER_VER,
     ctvVer: CLIENT_CTV_VER,
     seq: CLIENT_SEQ,
+    notifVer: CLIENT_NOTIF_VER,
+    notifs: NOTIFS,
     areas: AREAS,
     users: U,
     assignLogs: ASSIGN_LOGS,
@@ -590,6 +619,7 @@ function captureSyncVersions(d) {
   if (d.userVer != null && d.userVer !== "") CLIENT_USER_VER = String(d.userVer);
   if (d.ctvVer != null && d.ctvVer !== "") CLIENT_CTV_VER = String(d.ctvVer);
   if (d.seq != null && !isNaN(+d.seq)) CLIENT_SEQ = +d.seq;
+  if (d.notifVer != null && d.notifVer !== "") CLIENT_NOTIF_VER = String(d.notifVer);
 }
 
 function applyDataset(d, gidKey) {
@@ -702,6 +732,7 @@ async function login() {
     if (r.areas) AREAS = r.areas;
     if (r.users) U = r.users;
     if (Array.isArray(r.assignLogs)) ASSIGN_LOGS = r.assignLogs;
+    if (Array.isArray(r.notifs)) NOTIFS = r.notifs;
     saveSessionMeta();
     $("lp").value = "";
     setLoginWait("");
@@ -740,6 +771,8 @@ async function enter(alreadyLoaded, areasForPrefetch) {
     if (cachedLocal.userVer) CLIENT_USER_VER = String(cachedLocal.userVer);
     if (cachedLocal.ctvVer) CLIENT_CTV_VER = String(cachedLocal.ctvVer);
     if (cachedLocal.seq != null) CLIENT_SEQ = +cachedLocal.seq || 0;
+    if (cachedLocal.notifVer) CLIENT_NOTIF_VER = String(cachedLocal.notifVer);
+    if (Array.isArray(cachedLocal.notifs)) NOTIFS = cachedLocal.notifs;
     if (cachedLocal.areas) AREAS = cachedLocal.areas;
     if (cachedLocal.users) U = cachedLocal.users;
     if (Array.isArray(cachedLocal.assignLogs)) ASSIGN_LOGS = cachedLocal.assignLogs;
@@ -917,7 +950,8 @@ async function runSyncCheck(forceReloadIfUnknown) {
       ver: CLIENT_DATA_VER,
       userVer: CLIENT_USER_VER,
       ctvVer: CLIENT_CTV_VER,
-      seq: CLIENT_SEQ
+      seq: CLIENT_SEQ,
+      notifVer: CLIENT_NOTIF_VER
     };
     const st = await api("checkSync", payload);
     SYNC_ERR_COUNT = 0;
@@ -927,13 +961,17 @@ async function runSyncCheck(forceReloadIfUnknown) {
       const whoEl = $("who");
       if (whoEl) whoEl.textContent = roleLabel(me.role) + me.n;
     }
+    if (st && st.notifChanged) {
+      refreshNotifications(false);
+    }
     const drawerOpen = Boolean($("dr") && $("dr").classList.contains("o"));
     if (st && st.changed) {
       if (st.mode === "delta") {
+        const savedNv = st.notifChanged ? CLIENT_NOTIF_VER : null;
         if (drawerOpen) {
-          PENDING_DELTA = st;
+          PENDING_DELTA = savedNv !== null ? { ...st, notifVer: savedNv } : st;
         } else {
-          applyDeltaSync(st);
+          applyDeltaSync(savedNv !== null ? { ...st, notifVer: savedNv } : st);
         }
       } else {
         if (drawerOpen) {
@@ -945,7 +983,13 @@ async function runSyncCheck(forceReloadIfUnknown) {
         await reload(0, false, true);
       }
     } else if (st) {
-      captureSyncVersions(st);
+      if (st.notifChanged) {
+        const savedNv = CLIENT_NOTIF_VER;
+        captureSyncVersions(st);
+        CLIENT_NOTIF_VER = savedNv;
+      } else {
+        captureSyncVersions(st);
+      }
       saveSessionMeta();
       if (forceReloadIfUnknown && !CLIENT_DATA_VER && !drawerOpen) {
         await reload(0, false, true);
@@ -991,8 +1035,10 @@ function logout(msg, silent) {
   if (SAVE_CACHE_TIMER) { clearTimeout(SAVE_CACHE_TIMER); SAVE_CACHE_TIMER = null; }
   PENDING_DELTA = null; PENDING_FULL_RELOAD = false;
   if (TOKEN && !silent && (hasGAS() || getApiUrl())) call("logout", TOKEN).catch(() => {});
-  TOKEN = ""; me = null; R = []; U = []; ASSIGN_LOGS = []; sel.clear(); EXPANDED_CTV.clear(); SYNC_NOTICE = "";
-  CLIENT_DATA_VER = ""; CLIENT_USER_VER = ""; CLIENT_CTV_VER = ""; CLIENT_SEQ = 0; SYNC_ERR_COUNT = 0;
+  TOKEN = ""; me = null; R = []; U = []; ASSIGN_LOGS = []; NOTIFS = []; NOTIF_BANNER_DISMISSED_ID = "";
+  NT_SCOPE = "all"; NT_SELECTED.clear(); NT_PICK_Q = ""; NT_READERS_OPEN.clear();
+  sel.clear(); EXPANDED_CTV.clear(); SYNC_NOTICE = "";
+  CLIENT_DATA_VER = ""; CLIENT_USER_VER = ""; CLIENT_CTV_VER = ""; CLIENT_SEQ = 0; CLIENT_NOTIF_VER = ""; SYNC_ERR_COUNT = 0;
   Object.keys(AREA_CACHE).forEach(k => delete AREA_CACHE[k]);
   idbClear();
   try { sessionStorage.removeItem("tk"); } catch (x) {}
@@ -1002,28 +1048,78 @@ function logout(msg, silent) {
   setLoginErr(msg || "");
 }
 
-const AT = [["ov", "Tổng quan"], ["ls", "Danh sách người hưởng"], ["us", "Cộng tác viên"]];
-const RT = [["ov", "Tổng quan"]];
-const CT = [["my", "Danh sách & Tiến độ"], ["rs", "Kết quả xác minh"]];
+const AT = [["ov", "Tổng quan"], ["ls", "Danh sách người hưởng"], ["us", "Cộng tác viên"], ["nt", "Thông báo"]];
+const RT = [["ov", "Tổng quan"], ["nt", "Thông báo"]];
+const CT = [["my", "Danh sách & Tiến độ"], ["rs", "Kết quả xác minh"], ["nt", "Thông báo"]];
 function go(t, p, st) {
-  if (me && me.role === "reviewer" && t !== "ov") return;
+  if (me && me.role === "reviewer" && t !== "ov" && t !== "nt") return;
   tab = t; pre = p || ""; preSt = st || ""; render();
+  if (t === "nt") refreshNotifications(false);
 }
 async function openAreaQuick(gid) {
   if (me && me.role === "reviewer") { await switchArea(gid); return; }
   tab = "ls"; pre = ""; preSt = ""; await switchArea(gid);
 }
 
+function getUnreadNotifs() {
+  if (!me || me.role === "admin") return [];
+  return (NOTIFS || []).filter(n => !n.read);
+}
+
+function updateNavBadges() {
+  const unreadCnt = getUnreadNotifs().length;
+  const el = $("navNotifBadge");
+  if (el) {
+    if (unreadCnt > 0) {
+      el.hidden = false;
+      el.textContent = unreadCnt > 99 ? "99+" : String(unreadCnt);
+    } else {
+      el.hidden = true;
+    }
+  }
+}
+
+function renderNotifBanner() {
+  if (!me || me.role === "admin" || tab === "nt") return "";
+  const unread = getUnreadNotifs();
+  if (!unread.length) return "";
+  const top = unread[0];
+  if (NOTIF_BANNER_DISMISSED_ID === top.id) return "";
+  const cls = top.type === "important" ? " important" : top.type === "assign" ? " assign" : "";
+  const typeTag = top.type === "important"
+    ? '<span class="tag r" style="margin-right:6px">Quan trọng</span>'
+    : top.type === "assign"
+      ? '<span class="tag p" style="margin-right:6px">Giao thêm hồ sơ</span>'
+      : '<span class="tag h" style="margin-right:6px">Thông báo</span>';
+  const extra = unread.length > 1 ? ` <span style="color:var(--mut)">(+${unread.length - 1} thông báo chưa đọc khác)</span>` : "";
+  const snippet = String(top.body || "").length > 120 ? String(top.body).slice(0, 120) + "…" : String(top.body || "");
+  return `<div class="notif-toast${cls}">
+    <div class="notif-toast-txt">${typeTag}<strong>${esc(top.title)}</strong>${extra}<div style="color:var(--mut);font-size:12.5px;margin-top:2px">${esc(snippet)}</div></div>
+    <div style="display:flex;gap:6px;flex-shrink:0">
+      <button type="button" class="cta${top.type === "important" ? "" : " blue"}" style="padding:5px 11px;font-size:12px" onclick="go('nt')">Xem thông báo</button>
+      <button type="button" class="tg" style="padding:5px 9px;font-size:12px" onclick="markNotifsRead(['${esc(top.id)}'])">Đã đọc</button>
+      <button type="button" class="tg" style="padding:5px 9px;font-size:12px" onclick="NOTIF_BANNER_DISMISSED_ID='${esc(top.id)}';this.closest('.notif-toast').remove()">Ẩn</button>
+    </div>
+  </div>`;
+}
+
 function render() {
-  if (me && me.role === "reviewer" && tab !== "ov") tab = "ov";
+  if (me && me.role === "reviewer" && tab !== "ov" && tab !== "nt") tab = "ov";
   const navTabs = me.role === "admin" ? AT : me.role === "reviewer" ? RT : CT;
-  $("nav").innerHTML = navTabs.map(t => `<a href="#" class="${t[0] == tab ? "on" : ""}" onclick="go('${t[0]}');return false">${t[1]}</a>`).join("");
+  const unreadCnt = getUnreadNotifs().length;
+  $("nav").innerHTML = navTabs.map(t => {
+    const badge = t[0] === "nt" && me.role !== "admin"
+      ? `<span id="navNotifBadge" class="nav-badge"${unreadCnt > 0 ? "" : " hidden"}>${unreadCnt > 99 ? "99+" : unreadCnt}</span>`
+      : "";
+    return `<a href="#" class="${t[0] == tab ? "on" : ""}" onclick="go('${t[0]}');return false">${t[1]}${badge}</a>`;
+  }).join("");
   $("who").textContent = roleLabel(me.role) + cur().n;
   if ($("btnReload")) $("btnReload").hidden = Boolean(me && me.role === "admin");
   const noticeHtml = SYNC_NOTICE
     ? `<div class="sync-toast"><span>✓ ${esc(SYNC_NOTICE)}</span><button type="button" class="tg" style="padding:3px 8px;font-size:11px" onclick="SYNC_NOTICE='';this.parentElement.remove()">Đóng</button></div>`
     : "";
-  $("main").innerHTML = noticeHtml + ({ ov, ls, us, my: ls, rs: ls })[tab]();
+  const notifBanner = renderNotifBanner();
+  $("main").innerHTML = notifBanner + noticeHtml + ({ ov, ls, us, nt, my: ls, rs: ls })[tab]();
   if ($("tb")) fillTable();
 }
 
@@ -1254,6 +1350,11 @@ ${adm ? `<div class="tools" style="background:var(--soft);padding:10px 12px;bord
   </select>
   <button class="cta" onclick="assign()">Giao đã chọn</button>
   <button type="button" class="cta blue" onclick="openBulkAssign()" title="Dán danh sách STT, tên hoặc CCCD để đối chiếu và giao hàng loạt">Giao nhanh theo danh sách</button>
+  <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--fg);cursor:pointer;margin-left:4px" title="Tự động tạo thông báo gửi tới CTV vừa được giao hồ sơ">
+    <input type="checkbox" id="as_notif" checked style="min-width:0;width:auto;margin:0">
+    <span>Gửi thông báo</span>
+  </label>
+  <input id="as_notif_note" placeholder="Lời nhắn kèm TB (tùy chọn)" maxlength="300" style="min-width:190px;max-width:250px;padding:7px 10px;font-size:12.5px">
   <span id="sc" class="lbl"></span>
   <span id="am" class="ok"></span>
 </div>` : ""}
@@ -1338,7 +1439,9 @@ async function assign() {
   $("am").textContent = "Đang giao…";
   showBar();
   try {
-    const res = await api("assignBatch", items, u, false);
+    const sendNotif = $("as_notif") ? $("as_notif").checked : true;
+    const notifNote = $("as_notif_note") ? $("as_notif_note").value.trim() : "";
+    const res = await api("assignBatch", items, u, false, { send: sendNotif, note: notifNote });
     const uidSet = new Set([...sel]);
     const newlyAssigned = [];
     R.forEach(row => {
@@ -1361,6 +1464,10 @@ async function assign() {
       }
     });
     appendLocalAssignLogs(newlyAssigned, u, res && res.logs);
+    if (res && res.notif) {
+      NOTIFS.unshift(res.notif);
+      if (res.notifVer) CLIENT_NOTIF_VER = String(res.notifVer);
+    }
     uidSet.forEach(uid => dropPendingDeltaRow(uid));
     if (res && res.seq != null && +res.seq === CLIENT_SEQ + 1) {
       captureSyncVersions(res);
@@ -1370,7 +1477,7 @@ async function assign() {
     await saveToLocalCache();
     render();
     $("am").className = "ok";
-    $("am").textContent = `Đã giao ${res.assigned} hồ sơ cho ${nm(u)} (bên CTV sẽ tự động đồng bộ)`;
+    $("am").textContent = `Đã giao ${res.assigned} hồ sơ cho ${nm(u)}` + (res && res.notif ? " và đã gửi thông báo" : "") + " (bên CTV sẽ tự động đồng bộ)";
   } catch (e) {
     $("am").className = "sx";
     $("am").textContent = cleanErr(e);
@@ -1425,6 +1532,13 @@ function openBulkAssign(presetGid, presetFromStt) {
   <input type="checkbox" id="bk_skip_nophone" checked onchange="if($('bk_text').value.trim())analyzeBulkList()" style="width:auto;min-width:0;margin:0">
   <span>Tự động lọc &amp; loại bỏ hồ sơ <strong>không có số điện thoại</strong> (chỉ giao phần còn lại)</span>
 </label>
+<div style="margin-top:8px;padding:9px 11px;background:var(--soft);border:1px solid var(--line);border-radius:3px">
+  <label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--fg);font-size:13px;cursor:pointer">
+    <input type="checkbox" id="bk_notif" checked style="width:auto;min-width:0;margin:0">
+    <span>Tự động gửi <strong>thông báo cho CTV</strong> sau khi giao hồ sơ</span>
+  </label>
+  <input id="bk_notif_note" placeholder="Lời nhắn kèm theo thông báo (tùy chọn, vd: Ưu tiên gọi trước thứ 6…)" maxlength="300" style="width:100%;margin-top:7px;font-size:13px;padding:7px 10px">
+</div>
 <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
   <button type="button" class="cta amber" onclick="analyzeBulkList()">Đối chiếu &amp; Kiểm tra trùng/sót</button>
   <button type="button" class="tg" onclick="$('bk_text').value='';$('bk_from').value='';$('bk_to').value='';$('bk_res').innerHTML=''">Xóa danh sách</button>
@@ -1699,7 +1813,9 @@ async function executeBulkAssign() {
   errEl.textContent = "Đang phân công " + items.length + " hồ sơ…";
   showBar();
   try {
-    const res = await api("assignBatch", items, ctv, true);
+    const sendNotif = $("bk_notif") ? $("bk_notif").checked : true;
+    const notifNote = $("bk_notif_note") ? $("bk_notif_note").value.trim() : "";
+    const res = await api("assignBatch", items, ctv, true, { send: sendNotif, note: notifNote });
     const uidSet = new Set(allUids);
     const newlyAssigned = [];
     pool.forEach(row => {
@@ -1716,6 +1832,10 @@ async function executeBulkAssign() {
       if (uidSet.has(row.uid) && !row.ctv) row.ctv = ctv;
     });
     appendLocalAssignLogs(newlyAssigned, ctv, res && res.logs);
+    if (res && res.notif) {
+      NOTIFS.unshift(res.notif);
+      if (res.notifVer) CLIENT_NOTIF_VER = String(res.notifVer);
+    }
     uidSet.forEach(uid => dropPendingDeltaRow(uid));
     if (res && res.seq != null && +res.seq === CLIENT_SEQ + 1) {
       captureSyncVersions(res);
@@ -1727,6 +1847,7 @@ async function executeBulkAssign() {
     if ($("am")) {
       const notes = [];
       if (BULK_NO_PHONE.length) notes.push(`loại ${BULK_NO_PHONE.length} không có SĐT`);
+      if (res && res.notif) notes.push("đã gửi thông báo");
       const totalSkipped = (BULK_ASSIGNED.length || 0) + (res.skipped || 0);
       if (totalSkipped) notes.push(`bỏ qua ${totalSkipped} trùng đã giao`);
       $("am").className = "ok";
@@ -2370,7 +2491,7 @@ function us() {
       <td>${esc(u.ph)}</td>
       ${xmCell}
       <td><span class="tag ${u.lock ? "r" : "c"}">${u.lock ? "Đã khóa" : "Hoạt động"}</span></td>
-      <td style="white-space:nowrap" onclick="event.stopPropagation()">${isRev ? "" : `<button class="tg" onclick="go('ls','${u.u}')">Xem danh sách</button> `}<button class="tg" onclick="editU('${esc(u.u)}')">Sửa</button> <button class="tg" onclick="lockU('${esc(u.u)}',${u.lock ? 0 : 1})">${u.lock ? "Mở khóa" : "Khóa"}</button> <button class="tg" onclick="pw('${esc(u.u)}')">Đặt lại MK</button> <button class="tg del" onclick="delU('${esc(u.u)}')">Xóa</button></td>
+      <td style="white-space:nowrap" onclick="event.stopPropagation()">${isRev ? "" : `<button class="tg" onclick="go('ls','${u.u}')">Xem danh sách</button> `}<button class="tg" onclick="openQuickNotifForUser('${esc(u.u)}')" title="Soạn và gửi thông báo riêng cho ${esc(u.n)}">Gửi TB</button> <button class="tg" onclick="editU('${esc(u.u)}')">Sửa</button> <button class="tg" onclick="lockU('${esc(u.u)}',${u.lock ? 0 : 1})">${u.lock ? "Mở khóa" : "Khóa"}</button> <button class="tg" onclick="pw('${esc(u.u)}')">Đặt lại MK</button> <button class="tg del" onclick="delU('${esc(u.u)}')">Xóa</button></td>
     </tr>`;
     const detailRow = isOpen
       ? `<tr class="ctv-hist-row"><td colspan="8">${renderCtvAssignBox(u.u, a)}</td></tr>`
@@ -2541,6 +2662,401 @@ async function pwSave(u) {
   if (n.length < 3) return e.textContent = "Mật khẩu mới từ 3 ký tự";
   e.textContent = "Đang lưu…"; showBar();
   try { u ? await api("resetPassword", u, n) : await api("changePassword", $("p0").value, n); closeDr(); } catch (x) { e.textContent = cleanErr(x); } finally { hideBar(); }
+}
+
+/* ---------- Thông báo nội bộ (Admin soạn & gửi tất cả / từng người / khi giao hồ sơ) ---------- */
+function notifTypeBadge(type) {
+  if (type === "important") return '<span class="tag r">Quan trọng</span>';
+  if (type === "assign") return '<span class="tag p">Giao thêm hồ sơ</span>';
+  return '<span class="tag h">Thông thường</span>';
+}
+
+function notifRecipientSummary(n) {
+  if (n.scope === "everyone") return "Tất cả mọi người (CTV & Kiểm duyệt)";
+  if (n.scope === "all") return "Tất cả Cộng tác viên";
+  const list = Array.isArray(n.targets) ? n.targets : [];
+  if (!list.length) return "—";
+  if (list.length <= 4) return list.map(u => nm(u) + " (" + u + ")").join(", ");
+  return list.slice(0, 3).map(u => nm(u)).join(", ") + ` và ${list.length - 3} người khác`;
+}
+
+function notifTargetUsers(n) {
+  if (n.scope === "everyone") return U.filter(u => !u.lock);
+  if (n.scope === "all") return ctvUsers().filter(u => !u.lock);
+  const set = new Set(Array.isArray(n.targets) ? n.targets : []);
+  return U.filter(u => set.has(u.u));
+}
+
+async function refreshNotifications(showSpinner) {
+  if (!TOKEN || !me) return;
+  if (showSpinner) showBar();
+  try {
+    const prevTopUnread = (getUnreadNotifs()[0] || {}).id || "";
+    const res = await api("getNotifications");
+    if (res && Array.isArray(res.notifs)) {
+      NOTIFS = res.notifs;
+      if (res.notifVer != null) CLIENT_NOTIF_VER = String(res.notifVer);
+      saveSessionMeta();
+      scheduleSaveLocalCache();
+      const newTopUnread = (getUnreadNotifs()[0] || {}).id || "";
+      if (newTopUnread && newTopUnread !== prevTopUnread && NOTIF_BANNER_DISMISSED_ID === prevTopUnread) {
+        NOTIF_BANNER_DISMISSED_ID = "";
+      }
+      if (tab === "nt") {
+        render();
+      } else {
+        updateNavBadges();
+        const mainEl = $("main");
+        if (mainEl && me.role !== "admin") {
+          const oldToast = mainEl.querySelector(".notif-toast");
+          const newHtml = renderNotifBanner();
+          if (oldToast) {
+            if (newHtml) oldToast.outerHTML = newHtml;
+            else oldToast.remove();
+          } else if (newHtml) {
+            mainEl.insertAdjacentHTML("afterbegin", newHtml);
+          }
+        }
+      }
+    }
+  } catch (e) {
+    if (showSpinner) warn(e);
+  } finally {
+    if (showSpinner) hideBar();
+  }
+}
+
+function onNtScopeChange(val) {
+  NT_SCOPE = val;
+  const box = $("nt_pick_box");
+  if (box) box.hidden = (val !== "users");
+  if (val === "users") renderNtUserPicker();
+}
+
+function renderNtUserPicker() {
+  const wrap = $("nt_pick_list");
+  if (!wrap) return;
+  const q = (NT_PICK_Q || "").toLowerCase().trim();
+  const candidates = U.filter(u => !q || (u.n + " " + u.u + " " + (u.role || "")).toLowerCase().includes(q));
+  wrap.innerHTML = candidates.map(u => {
+    const isRev = u.role === "reviewer";
+    const lockTxt = u.lock ? ' <span class="r" style="font-size:10.5px">(Đã khóa)</span>' : "";
+    const roleMini = isRev ? '<span class="tag v" style="font-size:10px;padding:0 5px">Kiểm duyệt</span>' : '<span class="tag p" style="font-size:10px;padding:0 5px">CTV</span>';
+    return `<label class="nt-pick-item">
+      <input type="checkbox" value="${esc(u.u)}"${NT_SELECTED.has(u.u) ? " checked" : ""} onchange="toggleNtUser('${esc(u.u)}',this.checked)">
+      <span style="min-width:0;line-height:1.3"><b>${esc(u.n)}</b>${lockTxt}<br><span style="font-size:11px;color:var(--mut)">${esc(u.u)}</span> ${roleMini}</span>
+    </label>`;
+  }).join("") || '<span style="color:var(--mut);font-size:12.5px">Không tìm thấy tài khoản phù hợp</span>';
+  if ($("nt_pick_cnt")) $("nt_pick_cnt").textContent = `Đã chọn ${NT_SELECTED.size} người`;
+}
+
+function toggleNtUser(u, on) {
+  if (on) NT_SELECTED.add(u);
+  else NT_SELECTED.delete(u);
+  if ($("nt_pick_cnt")) $("nt_pick_cnt").textContent = `Đã chọn ${NT_SELECTED.size} người`;
+}
+
+function ntSelectFiltered(on) {
+  const q = (NT_PICK_Q || "").toLowerCase().trim();
+  U.filter(u => !u.lock && (!q || (u.n + " " + u.u).toLowerCase().includes(q))).forEach(u => {
+    if (on) NT_SELECTED.add(u.u);
+    else NT_SELECTED.delete(u.u);
+  });
+  renderNtUserPicker();
+}
+
+function toggleNotifReaders(id) {
+  if (NT_READERS_OPEN.has(id)) NT_READERS_OPEN.delete(id);
+  else NT_READERS_OPEN.add(id);
+  render();
+}
+
+function nt() {
+  const adm = me && me.role === "admin";
+  if (!adm) {
+    const unreadCnt = getUnreadNotifs().length;
+    const listHtml = NOTIFS.length ? NOTIFS.map((n, idx) => {
+      const cls = (!n.read ? " unread" : "") + (n.type === "important" ? " important" : n.type === "assign" ? " assign" : "");
+      const stateTag = !n.read ? '<span class="tag r" style="font-size:10.5px">Mới</span>' : '<span style="font-size:11.5px;color:var(--mut)">✓ Đã đọc</span>';
+      const scopeHint = n.scope === "users" ? "Gửi riêng cho bạn" : (n.scope === "everyone" ? "Gửi tất cả mọi người" : "Gửi tất cả CTV");
+      return `<div class="notif-card${cls}">
+        <div class="notif-hd">
+          <div>
+            <div class="notif-title">${idx + 1}. ${esc(n.title)} ${stateTag}</div>
+            <div class="notif-meta">
+              ${notifTypeBadge(n.type)}
+              <span>${esc(n.ts)}</span>
+              <span>Từ: <b>${esc(n.byName || "Quản trị viên")}</b></span>
+              <span>${scopeHint}</span>
+            </div>
+          </div>
+          ${!n.read ? `<button type="button" class="tg" style="padding:5px 10px;font-size:12px" onclick="markNotifsRead(['${esc(n.id)}'])">✓ Đánh dấu đã đọc</button>` : ""}
+        </div>
+        <div class="notif-body">${esc(n.body)}</div>
+      </div>`;
+    }).join("") : '<div class="card" style="text-align:center;color:var(--mut)">Hiện chưa có thông báo nào gửi tới bạn.</div>';
+
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+      <div>
+        <h2 style="margin:0">Thông báo${unreadCnt > 0 ? ` <span class="tag r" style="vertical-align:2px">${unreadCnt} chưa đọc</span>` : ""}</h2>
+        <div style="font-size:12.5px;color:var(--mut);margin-top:2px">Nhận thông báo chung từ Quản trị viên và khi được giao thêm hồ sơ xác minh.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${unreadCnt > 0 ? `<button type="button" class="cta green" style="padding:8px 14px;font-size:12.5px" onclick="markNotifsRead('ALL')">✓ Đánh dấu tất cả đã đọc</button>` : ""}
+        <button type="button" class="tg" onclick="refreshNotifications(true)">↻ Cập nhật</button>
+      </div>
+    </div>` + listHtml;
+  }
+
+  const sentHtml = NOTIFS.length ? NOTIFS.map((n, idx) => {
+    const readArr = Array.isArray(n.readBy) ? n.readBy : [];
+    const readSet = new Set(readArr);
+    const targetList = notifTargetUsers(n);
+    const readCount = targetList.filter(u => readSet.has(u.u)).length;
+    const isOpen = NT_READERS_OPEN.has(n.id);
+    const readersHtml = isOpen ? `<div class="notif-readers">
+      <div><strong class="c">Đã đọc (${readCount}):</strong> ${targetList.filter(u => readSet.has(u.u)).map(u => esc(u.n)).join(", ") || "Chưa có ai đọc"}</div>
+      <div style="margin-top:4px"><strong class="r">Chưa đọc (${Math.max(0, targetList.length - readCount)}):</strong> ${targetList.filter(u => !readSet.has(u.u)).map(u => esc(u.n)).join(", ") || "Tất cả đã đọc"}</div>
+    </div>` : "";
+    const cls = n.type === "important" ? " important" : n.type === "assign" ? " assign" : "";
+    return `<div class="notif-card${cls}">
+      <div class="notif-hd">
+        <div>
+          <div class="notif-title">${idx + 1}. ${esc(n.title)}</div>
+          <div class="notif-meta">
+            ${notifTypeBadge(n.type)}
+            <span>${esc(n.ts)}</span>
+            <span>Gửi tới: <b>${esc(notifRecipientSummary(n))}</b></span>
+          </div>
+        </div>
+        <button type="button" class="tg del" style="padding:5px 10px;font-size:12px" onclick="delNotifConfirm('${esc(n.id)}')">Xóa</button>
+      </div>
+      <div class="notif-body">${esc(n.body)}</div>
+      <div class="notif-foot">
+        <span>Đã đọc: <b>${readCount}/${targetList.length}</b> người nhận</span>
+        <button type="button" class="tg" style="padding:4px 9px;font-size:11.5px" onclick="toggleNotifReaders('${esc(n.id)}')">${isOpen ? "Ẩn danh sách đọc ▴" : "Xem ai đã đọc ▾"}</button>
+      </div>
+      ${readersHtml}
+    </div>`;
+  }).join("") : '<div class="card" style="text-align:center;color:var(--mut)">Chưa gửi thông báo nào.</div>';
+
+  const q = (NT_PICK_Q || "").toLowerCase().trim();
+  const candidates = U.filter(u => !q || (u.n + " " + u.u + " " + (u.role || "")).toLowerCase().includes(q));
+  const pickItemsHtml = candidates.map(u => {
+    const isRev = u.role === "reviewer";
+    const lockTxt = u.lock ? ' <span class="r" style="font-size:10.5px">(Đã khóa)</span>' : "";
+    const roleMini = isRev ? '<span class="tag v" style="font-size:10px;padding:0 5px">Kiểm duyệt</span>' : '<span class="tag p" style="font-size:10px;padding:0 5px">CTV</span>';
+    return `<label class="nt-pick-item">
+      <input type="checkbox" value="${esc(u.u)}"${NT_SELECTED.has(u.u) ? " checked" : ""} onchange="toggleNtUser('${esc(u.u)}',this.checked)">
+      <span style="min-width:0;line-height:1.3"><b>${esc(u.n)}</b>${lockTxt}<br><span style="font-size:11px;color:var(--mut)">${esc(u.u)}</span> ${roleMini}</span>
+    </label>`;
+  }).join("") || '<span style="color:var(--mut);font-size:12.5px">Không tìm thấy tài khoản phù hợp</span>';
+
+  return `<h2>Quản lý Thông báo gửi CTV</h2>
+<div class="card" style="margin-bottom:24px">
+  <span class="lbl">Soạn &amp; gửi thông báo mới</span>
+  <div class="nt-form-grid">
+    <div>
+      <label for="nt_scope" style="display:block;font-size:12px;color:var(--mut);margin-bottom:4px">Đối tượng nhận</label>
+      <select id="nt_scope" style="width:100%" onchange="onNtScopeChange(this.value)">
+        <option value="all"${NT_SCOPE === "all" ? " selected" : ""}>Tất cả Cộng tác viên (${ctvUsers().filter(u => !u.lock).length} tài khoản đang hoạt động)</option>
+        <option value="everyone"${NT_SCOPE === "everyone" ? " selected" : ""}>Tất cả mọi người — CTV &amp; Người kiểm duyệt (${U.filter(u => !u.lock).length} tài khoản)</option>
+        <option value="users"${NT_SCOPE === "users" ? " selected" : ""}>Chọn từng người / nhiều người cụ thể</option>
+      </select>
+    </div>
+    <div>
+      <label for="nt_type" style="display:block;font-size:12px;color:var(--mut);margin-bottom:4px">Mức độ</label>
+      <select id="nt_type" style="width:100%">
+        <option value="info">Thông thường</option>
+        <option value="important">Quan trọng / Khẩn</option>
+      </select>
+    </div>
+  </div>
+  <div id="nt_pick_box" class="nt-picker"${NT_SCOPE === "users" ? "" : " hidden"}>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input type="search" id="nt_pick_q" value="${esc(NT_PICK_Q)}" placeholder="Tìm tên hoặc tài khoản…" style="flex:1;min-width:180px;padding:7px 10px;font-size:13px" oninput="NT_PICK_Q=this.value;renderNtUserPicker()">
+      <button type="button" class="tg" style="padding:6px 10px;font-size:12px" onclick="ntSelectFiltered(true)">Chọn tất cả đang lọc</button>
+      <button type="button" class="tg" style="padding:6px 10px;font-size:12px" onclick="ntSelectFiltered(false)">Bỏ chọn</button>
+      <span id="nt_pick_cnt" class="lbl" style="font-size:11px">Đã chọn ${NT_SELECTED.size} người</span>
+    </div>
+    <div id="nt_pick_list" class="nt-pick-list">${pickItemsHtml}</div>
+  </div>
+  <div style="margin-top:10px">
+    <label for="nt_title" style="display:block;font-size:12px;color:var(--mut);margin-bottom:4px">Tiêu đề thông báo <span class="req">*</span></label>
+    <input id="nt_title" maxlength="150" placeholder="Ví dụ: Lịch đối soát hồ sơ tuần này…" style="width:100%">
+  </div>
+  <div style="margin-top:10px">
+    <label for="nt_body" style="display:block;font-size:12px;color:var(--mut);margin-bottom:4px">Nội dung thông báo <span class="req">*</span></label>
+    <textarea id="nt_body" maxlength="2000" style="min-height:110px" placeholder="Nhập nội dung cần gửi tới Cộng tác viên…"></textarea>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
+    <button id="btnSendNotif" class="cta" onclick="sendNotifFromTab()">Gửi thông báo</button>
+    <span id="nt_msg" class="sx"></span>
+  </div>
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+  <span class="lbl">Lịch sử thông báo đã gửi (${NOTIFS.length})</span>
+  <button type="button" class="tg" onclick="refreshNotifications(true)">↻ Cập nhật lượt đọc</button>
+</div>
+${sentHtml}`;
+}
+
+async function sendNotifFromTab() {
+  const scope = $("nt_scope").value;
+  const type = $("nt_type").value;
+  const title = $("nt_title").value.trim();
+  const body = $("nt_body").value.trim();
+  const msg = $("nt_msg");
+  const targets = scope === "users" ? [...NT_SELECTED] : [];
+
+  if (scope === "users" && !targets.length) {
+    msg.className = "sx";
+    msg.textContent = "Vui lòng tích chọn ít nhất 1 người nhận thông báo.";
+    return;
+  }
+  if (!title || !body) {
+    msg.className = "sx";
+    msg.textContent = "Vui lòng nhập đầy đủ Tiêu đề và Nội dung thông báo.";
+    return;
+  }
+
+  $("btnSendNotif").disabled = true;
+  msg.className = "lbl";
+  msg.textContent = "Đang gửi thông báo…";
+  showBar();
+  try {
+    const res = await api("sendNotification", { scope, targets, title, body, type });
+    if (res && Array.isArray(res.notifs)) NOTIFS = res.notifs;
+    if (res && res.notifVer != null) CLIENT_NOTIF_VER = String(res.notifVer);
+    saveSessionMeta();
+    scheduleSaveLocalCache();
+    NT_SELECTED.clear();
+    NT_PICK_Q = "";
+    render();
+    if ($("nt_msg")) {
+      $("nt_msg").className = "ok";
+      $("nt_msg").textContent = "Đã gửi thông báo thành công (các máy đang mở sẽ tự nhận sau khoảng 1 phút).";
+    }
+  } catch (e) {
+    msg.className = "sx";
+    msg.textContent = cleanErr(e);
+  } finally {
+    if ($("btnSendNotif")) $("btnSendNotif").disabled = false;
+    hideBar();
+  }
+}
+
+function openQuickNotifForUser(u) {
+  const x = U.find(item => item.u === u);
+  if (!x) return;
+  const roleTxt = x.role === "reviewer" ? "Người kiểm duyệt" : "Cộng tác viên";
+  $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button>
+<span class="lbl">Gửi thông báo riêng</span>
+<h3>${esc(x.n)}</h3>
+<div class="r2" style="margin-bottom:10px"><span>Tài khoản / Vai trò</span><b><code>${esc(x.u)}</code> · ${esc(roleTxt)}</b></div>
+<label>Mức độ thông báo
+  <select id="qn_type">
+    <option value="info">Thông thường</option>
+    <option value="important">Quan trọng / Khẩn</option>
+  </select>
+</label>
+<label>Tiêu đề <span class="req">*</span>
+  <input id="qn_title" maxlength="150" placeholder="Ví dụ: Nhắc tiến độ xác minh…">
+</label>
+<label>Nội dung <span class="req">*</span>
+  <textarea id="qn_body" maxlength="2000" style="min-height:130px" placeholder="Nhập lời nhắn gửi riêng tới ${esc(x.n)}…"></textarea>
+</label>
+<p id="er" class="sx"></p>
+<button id="btnSendQuickN" class="cta" style="width:100%;margin-top:8px;padding:11px" onclick="sendQuickNotif('${esc(x.u)}')">Gửi thông báo ngay</button>`;
+  $("dr").classList.add("o");
+}
+
+async function sendQuickNotif(u) {
+  const type = $("qn_type").value;
+  const title = $("qn_title").value.trim();
+  const body = $("qn_body").value.trim();
+  const e = $("er");
+  if (!title || !body) return e.textContent = "Vui lòng nhập đầy đủ Tiêu đề và Nội dung thông báo.";
+
+  $("btnSendQuickN").disabled = true;
+  e.textContent = "Đang gửi thông báo…";
+  showBar();
+  try {
+    const res = await api("sendNotification", { scope: "users", targets: [u], title, body, type });
+    if (res && Array.isArray(res.notifs)) NOTIFS = res.notifs;
+    if (res && res.notifVer != null) CLIENT_NOTIF_VER = String(res.notifVer);
+    saveSessionMeta();
+    scheduleSaveLocalCache();
+    closeDr();
+    if ($("um")) {
+      $("um").className = "ok";
+      $("um").textContent = `Đã gửi thông báo tới ${nm(u)} (${u}).`;
+    }
+  } catch (err) {
+    e.textContent = cleanErr(err);
+    if ($("btnSendQuickN")) $("btnSendQuickN").disabled = false;
+  } finally { hideBar(); }
+}
+
+async function markNotifsRead(idsOrAll) {
+  const unreadIds = idsOrAll === "ALL"
+    ? getUnreadNotifs().map(n => n.id)
+    : (Array.isArray(idsOrAll) ? idsOrAll : []);
+  if (!unreadIds.length) return;
+  const idSet = new Set(unreadIds);
+  NOTIFS.forEach(n => { if (idSet.has(n.id)) n.read = true; });
+  updateNavBadges();
+  scheduleSaveLocalCache();
+  if (tab === "nt") render();
+  else {
+    const oldToast = $("main") && $("main").querySelector(".notif-toast");
+    if (oldToast) {
+      const nextHtml = renderNotifBanner();
+      if (nextHtml) oldToast.outerHTML = nextHtml;
+      else oldToast.remove();
+    }
+  }
+  try {
+    await api("markNotifRead", idsOrAll === "ALL" ? "ALL" : unreadIds);
+  } catch (e) {}
+}
+
+function delNotifConfirm(id) {
+  const n = NOTIFS.find(x => x.id === id);
+  if (!n) return;
+  $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button>
+<span class="lbl">Xác nhận xóa thông báo</span>
+<h3>${esc(n.title)}</h3>
+<div class="bulk-box" style="margin-top:10px;white-space:pre-wrap">${esc(n.body)}</div>
+<p style="font-size:12.5px;color:var(--mut);margin-top:10px">Xóa thông báo sẽ gỡ khỏi danh sách hiển thị của tất cả người nhận liên quan.</p>
+<p id="er" class="sx"></p>
+<div style="display:flex;gap:8px;margin-top:12px">
+  <button id="btnDelNotif" class="cta" style="flex:1;padding:11px" onclick="confirmDelNotif('${esc(n.id)}')">Xác nhận xóa</button>
+  <button type="button" class="tg" onclick="closeDr()">Hủy</button>
+</div>`;
+  $("dr").classList.add("o");
+}
+
+async function confirmDelNotif(id) {
+  const e = $("er");
+  if ($("btnDelNotif")) $("btnDelNotif").disabled = true;
+  e.textContent = "Đang xóa…";
+  showBar();
+  try {
+    const res = await api("deleteNotification", id);
+    if (res && Array.isArray(res.notifs)) NOTIFS = res.notifs;
+    else NOTIFS = NOTIFS.filter(x => x.id !== id);
+    if (res && res.notifVer != null) CLIENT_NOTIF_VER = String(res.notifVer);
+    NT_READERS_OPEN.delete(id);
+    saveSessionMeta();
+    scheduleSaveLocalCache();
+    closeDr();
+    render();
+  } catch (err) {
+    e.textContent = cleanErr(err);
+    if ($("btnDelNotif")) $("btnDelNotif").disabled = false;
+  } finally { hideBar(); }
 }
 
 /* ---------- Lịch Việt hóa dd/mm/yyyy ---------- */
@@ -2903,6 +3419,7 @@ try {
     if (z.userVer) CLIENT_USER_VER = String(z.userVer);
     if (z.ctvVer) CLIENT_CTV_VER = String(z.ctvVer);
     if (z.seq != null) CLIENT_SEQ = +z.seq || 0;
+    if (z.notifVer) CLIENT_NOTIF_VER = String(z.notifVer);
     enter(false);
   }
 } catch (e) {}
