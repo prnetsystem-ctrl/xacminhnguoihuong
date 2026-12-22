@@ -18,14 +18,15 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Helvetica Neue
 #topLoader::after{content:"";position:absolute;top:0;bottom:0;left:-35%;width:35%;background:var(--red);animation:slideBar 1s infinite ease-in-out}
 @keyframes slideBar{0%{left:-35%}100%{left:100%}}
 
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 18px;height:64px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 16px;height:64px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
 header::-webkit-scrollbar{display:none}
 .logo{font-weight:700;letter-spacing:.18em;font-size:13px;white-space:nowrap;flex-shrink:0}
 nav{display:flex;gap:14px;flex:1 0 auto;align-items:center}
 nav a{color:var(--fg);text-decoration:none;font-size:14px;font-weight:400;padding:19px 0;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0}
 nav a.on{border-color:var(--red);font-weight:400}
-#who{white-space:nowrap;flex-shrink:0;margin-left:8px}
-header .tg,header .area-sel{flex-shrink:0}
+#who{white-space:nowrap;flex-shrink:1;min-width:110px;max-width:210px;overflow:hidden;text-overflow:ellipsis;margin-left:4px;letter-spacing:.04em;font-size:11.5px}
+header .tg{flex-shrink:0;padding:7px 10px}
+header .area-sel{flex-shrink:0}
 
 .cta{background:var(--red);color:#fff;border:0;padding:10px 20px;font-size:13px;letter-spacing:.03em;cursor:pointer;border-radius:3px;white-space:nowrap;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .cta:disabled{opacity:.65;cursor:not-allowed}
@@ -243,7 +244,6 @@ footer .copy{margin-top:4px;font-weight:500;color:var(--fg)}
     <select id="areaSel" class="area-sel" onchange="switchArea(this.value)" title="Chọn khu vực làm việc"></select>
     <nav id="nav"></nav>
     <span id="who" class="lbl"></span>
-    <button id="btnReload" class="tg" onclick="reload(0, true)" title="Đồng bộ lại từ Google Sheet">↻ Làm mới</button>
     <button class="tg" id="tg"></button>
     <button class="tg" onclick="pw()">Đổi MK</button>
     <button class="tg" onclick="logout()">Đăng xuất</button>
@@ -756,7 +756,6 @@ async function enter(alreadyLoaded, areasForPrefetch) {
   tab = (me.role === "admin" || me.role === "reviewer") ? "ov" : "my";
   $("login").hidden = true;
   $("app").hidden = false;
-  if ($("btnReload")) $("btnReload").hidden = Boolean(me && me.role === "admin");
   renderAreaSelect();
   startAutoSync();
 
@@ -813,7 +812,6 @@ async function reload(first, bypassCache, isAutoSync) {
     render();
     return;
   }
-  if ($("btnReload")) $("btnReload").disabled = true;
   showBar();
   try {
     const prevCount = R.length;
@@ -838,7 +836,6 @@ async function reload(first, bypassCache, isAutoSync) {
   } catch (e) {
     if (!first && !isAutoSync) warn(e);
   } finally {
-    if ($("btnReload")) $("btnReload").disabled = false;
     hideBar();
   }
 }
@@ -959,7 +956,7 @@ async function runSyncCheck(forceReloadIfUnknown) {
       me.n = st.meName;
       saveSessionMeta();
       const whoEl = $("who");
-      if (whoEl) whoEl.textContent = roleLabel(me.role) + me.n;
+      if (whoEl) { whoEl.textContent = roleLabel(me.role) + me.n; whoEl.title = whoEl.textContent; }
     }
     if (st && st.notifChanged) {
       refreshNotifications(false);
@@ -1113,8 +1110,9 @@ function render() {
       : "";
     return `<a href="#" class="${t[0] == tab ? "on" : ""}" onclick="go('${t[0]}');return false">${t[1]}${badge}</a>`;
   }).join("");
-  $("who").textContent = roleLabel(me.role) + cur().n;
-  if ($("btnReload")) $("btnReload").hidden = Boolean(me && me.role === "admin");
+  const whoText = roleLabel(me.role) + cur().n;
+  $("who").textContent = whoText;
+  $("who").title = whoText;
   const noticeHtml = SYNC_NOTICE
     ? `<div class="sync-toast"><span>✓ ${esc(SYNC_NOTICE)}</span><button type="button" class="tg" style="padding:3px 8px;font-size:11px" onclick="SYNC_NOTICE='';this.parentElement.remove()">Đóng</button></div>`
     : "";
