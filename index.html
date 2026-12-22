@@ -1107,7 +1107,7 @@ function openAreaAssignDetail(gid) {
       </div>`;
 
   const logsHtml = areaLogs.length
-    ? `<div class="tw" style="margin-top:8px"><table class="rpt-tbl"><thead><tr><th>Đợt</th><th>Ngày giao</th><th>Cộng tác viên</th><th style="text-align:right">SL</th><th>Khoảng STT</th></tr></thead><tbody>${areaLogs.map((l, idx) => {
+    ? `<div class="tw" style="margin-top:8px"><table class="rpt-tbl"><thead><tr><th>Đợt</th><th>Ngày giao</th><th>Cộng tác viên</th><th style="text-align:right">SL</th><th title="Khoảng STT gốc trên Google Sheet">Khoảng STT gốc</th></tr></thead><tbody>${areaLogs.map((l, idx) => {
         const rg = (l.fromStt != null && l.toStt != null && l.fromStt !== "" && l.toStt !== "")
           ? (String(l.fromStt) === String(l.toStt) ? `STT ${esc(l.fromStt)}` : `${esc(l.fromStt)} – ${esc(l.toStt)}`)
           : "—";
@@ -1116,9 +1116,9 @@ function openAreaAssignDetail(gid) {
     : `<p style="font-size:12.5px;color:var(--mut);margin:6px 0 0">Chưa có nhật ký từng đợt giao cho khu vực này.</p>`;
 
   const ctvRowsHtml = m.ctvEntries.length
-    ? `<div class="tw" style="margin-top:8px"><table class="rpt-tbl"><thead><tr><th>Cộng tác viên</th><th>Khoảng STT</th><th style="text-align:right">Được giao</th><th style="text-align:right">Đã XM</th></tr></thead><tbody>${m.ctvEntries.map(c => {
+    ? `<div class="tw" style="margin-top:8px"><table class="rpt-tbl"><thead><tr><th>STT</th><th>Cộng tác viên</th><th title="Khoảng STT gốc trên Google Sheet để giao nối tiếp">Khoảng STT gốc</th><th style="text-align:right">Được giao</th><th style="text-align:right">Đã XM</th></tr></thead><tbody>${m.ctvEntries.map((c, idx) => {
         const rg = (c.min <= c.max && c.max > 0) ? (c.min === c.max ? `STT ${c.min}` : `STT ${c.min}–${c.max}`) : "—";
-        return `<tr class="row" onclick="openAreaCtvQuick('${m.gid}','${esc(c.ctv)}')" title="Bấm để xem danh sách hồ sơ của ${esc(nm(c.ctv))} tại ${esc(m.name)}"><td><b>${esc(nm(c.ctv))}</b><br><span style="color:var(--mut);font-size:11px">${esc(c.ctv)}</span></td><td class="mono">${rg}</td><td style="text-align:right"><b>${c.cnt.toLocaleString("vi-VN")}</b></td><td style="text-align:right">${c.done.toLocaleString("vi-VN")} (${pcInt(c.done, c.cnt)})</td></tr>`;
+        return `<tr class="row" onclick="openAreaCtvQuick('${m.gid}','${esc(c.ctv)}')" title="Bấm để xem danh sách hồ sơ của ${esc(nm(c.ctv))} tại ${esc(m.name)}"><td class="stt-cell">${idx + 1}</td><td><b>${esc(nm(c.ctv))}</b><br><span style="color:var(--mut);font-size:11px">${esc(c.ctv)}</span></td><td class="mono">${rg}</td><td style="text-align:right"><b>${c.cnt.toLocaleString("vi-VN")}</b></td><td style="text-align:right">${c.done.toLocaleString("vi-VN")} (${pcInt(c.done, c.cnt)})</td></tr>`;
       }).join("")}</tbody></table></div>`
     : `<p style="font-size:12.5px;color:var(--mut);margin:6px 0 0">Chưa có cộng tác viên nào được giao tại khu vực này.</p>`;
 
@@ -1163,14 +1163,14 @@ function ov() {
   const areaMetrics = targetAreas.map(a => getAreaAssignMetrics(a.gid, a.name));
 
   /* Thẻ Tiến độ phân bổ & xác minh theo từng khu vực */
-  const areaVerifyCard = `<div class="card"${adm ? "" : ' style="margin-top:24px"'}><span class="lbl">Tiến độ phân bổ &amp; xác minh theo từng khu vực${adm ? '<span class="ov-hint">(Bấm để xem nhanh)</span>' : ""}</span>${areaMetrics.map(m =>
+  const areaVerifyCard = `<div class="card"${adm ? "" : ' style="margin-top:24px"'}><span class="lbl">Tiến độ phân bổ &amp; xác minh theo từng khu vực${adm ? '<span class="ov-hint">(Bấm để xem nhanh)</span>' : ""}</span>${areaMetrics.map((m, idx) =>
     adm
-      ? `<div class="ov-click" style="margin-top:10px" onclick="openAreaQuick('${m.gid}')" title="Bấm để xem nhanh danh sách khu vực ${esc(m.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${esc(m.name)}</strong> (Đã giao: ${m.assigned.toLocaleString("vi-VN")}/${m.total.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${m.done.toLocaleString("vi-VN")}</span> · ${pc(m.done, m.total)} ↗</b></div><div class="prog"><i style="width:${m.total ? m.done / m.total * 100 : 0}%"></i></div></div>`
-      : `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span><strong>${esc(m.name)}</strong> (Đã giao: ${m.assigned.toLocaleString("vi-VN")}/${m.total.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${m.done.toLocaleString("vi-VN")}</span> · ${pc(m.done, m.total)}</b></div><div class="prog"><i style="width:${m.total ? m.done / m.total * 100 : 0}%"></i></div></div>`
+      ? `<div class="ov-click" style="margin-top:10px" onclick="openAreaQuick('${m.gid}')" title="Bấm để xem nhanh danh sách khu vực ${esc(m.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${idx + 1}. ${esc(m.name)}</strong> (Đã giao: ${m.assigned.toLocaleString("vi-VN")}/${m.total.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${m.done.toLocaleString("vi-VN")}</span> · ${pc(m.done, m.total)} ↗</b></div><div class="prog"><i style="width:${m.total ? m.done / m.total * 100 : 0}%"></i></div></div>`
+      : `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span><strong>${idx + 1}. ${esc(m.name)}</strong> (Đã giao: ${m.assigned.toLocaleString("vi-VN")}/${m.total.toLocaleString("vi-VN")})</span><b>Đã XM: <span class="c">${m.done.toLocaleString("vi-VN")}</span> · ${pc(m.done, m.total)}</b></div><div class="prog"><i style="width:${m.total ? m.done / m.total * 100 : 0}%"></i></div></div>`
   ).join("")}</div>`;
 
   /* Thẻ Tiến độ giao theo từng khu vực: chỉ hiển thị với tài khoản Quản trị (ẩn với Người kiểm duyệt) */
-  const areaAssignCard = adm ? `<div class="card"><span class="lbl">Tiến độ giao theo từng khu vực<span class="ov-hint">(Bấm từng khu vực xem chi tiết)</span></span>${areaMetrics.map(m => {
+  const areaAssignCard = adm ? `<div class="card"><span class="lbl">Tiến độ giao theo từng khu vực<span class="ov-hint">(Bấm từng khu vực xem chi tiết)</span></span>${areaMetrics.map((m, idx) => {
     const statusRight = !m.assigned
       ? `<span class="area-assign-next">Giao từ STT 1</span>`
       : (m.nextStt
@@ -1178,8 +1178,8 @@ function ov() {
           : `<span class="area-assign-next" style="background:rgba(10,122,61,.12);color:var(--ok)">Hết danh sách</span>`);
     const subLine = !m.assigned
       ? `<span>Chưa giao hồ sơ nào</span>`
-      : `<span>Tới <strong>STT ${m.maxStt > 0 ? m.maxStt.toLocaleString("vi-VN") : "—"}</strong> · <strong>${esc(nm(m.maxRow ? m.maxRow.ctv : ""))}</strong>${m.ctvEntries.length > 1 ? ` (+${m.ctvEntries.length - 1} CTV)` : ""}</span>`;
-    return `<div class="ov-click" style="margin-top:10px" onclick="openAreaAssignDetail('${m.gid}')" title="Bấm để xem chi tiết lịch sử &amp; phân bổ giao của ${esc(m.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${esc(m.name)}</strong> · ${pc(m.assigned, m.total)}</span><b>${statusRight} ↗</b></div><div class="prog"><i class="blue" style="width:${m.total ? m.assigned / m.total * 100 : 0}%"></i></div><div class="area-assign-info" style="margin-top:4px">${subLine}</div></div>`;
+      : `<span>Tới <strong>STT gốc ${m.maxStt > 0 ? m.maxStt.toLocaleString("vi-VN") : "—"}</strong> · <strong>${esc(nm(m.maxRow ? m.maxRow.ctv : ""))}</strong>${m.ctvEntries.length > 1 ? ` (+${m.ctvEntries.length - 1} CTV)` : ""}</span>`;
+    return `<div class="ov-click" style="margin-top:10px" onclick="openAreaAssignDetail('${m.gid}')" title="Bấm để xem chi tiết lịch sử &amp; phân bổ giao của ${esc(m.name)}"><div class="r2" style="border:0;padding:0"><span><strong>${idx + 1}. ${esc(m.name)}</strong> · ${pc(m.assigned, m.total)}</span><b>${statusRight} ↗</b></div><div class="prog"><i class="blue" style="width:${m.total ? m.assigned / m.total * 100 : 0}%"></i></div><div class="area-assign-info" style="margin-top:4px">${subLine}</div></div>`;
   }).join("")}</div>` : "";
 
   const bottomSection = adm
@@ -1199,11 +1199,11 @@ function ov() {
       : `<div class="bar"><span>${esc(x.label)}</span><i class="r" style="width:${x.cnt / maxSt * 100}%"></i><span>${x.cnt.toLocaleString("vi-VN")}</span></div>`
   ).join("");
 
-  const ctvHtml = ctvUsers().map(u => {
+  const ctvHtml = ctvUsers().map((u, idx) => {
     const a = R.filter(r => r.ctv == u.u), done = a.filter(isVerified).length;
     return adm
-      ? `<div class="ov-click" style="margin-top:10px" onclick="go('ls','${esc(u.u)}','')" title="Bấm để xem nhanh danh sách hồ sơ của ${esc(u.n)}"><div class="r2" style="border:0;padding:0"><span>${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pcInt(done, a.length)} ↗</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`
-      : `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span>${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pcInt(done, a.length)}</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`;
+      ? `<div class="ov-click" style="margin-top:10px" onclick="go('ls','${esc(u.u)}','')" title="Bấm để xem nhanh danh sách hồ sơ của ${esc(u.n)}"><div class="r2" style="border:0;padding:0"><span><b>${idx + 1}.</b> ${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pcInt(done, a.length)} ↗</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`
+      : `<div style="margin-top:14px"><div class="r2" style="border:0;padding:0"><span><b>${idx + 1}.</b> ${esc(u.n)} (${esc(u.u)})</span><b>${done}/${a.length} · ${pcInt(done, a.length)}</b></div><div class="prog"><i style="width:${a.length ? done / a.length * 100 : 0}%"></i></div></div>`;
   }).join("") || '<p style="color:var(--mut);font-size:13px">Chưa có cộng tác viên</p>';
 
   return areaBanner()
@@ -1271,7 +1271,7 @@ function fillTable() {
     (!fw || r.w == fw) &&
     (!rs || isVerified(r))
   );
-  $("tb").innerHTML = vis.slice(0, 300).map(r => `<tr class="row${ACTIVE_UID === r.uid ? " verifying" : ""}" data-uid="${r.uid}" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td class="stt-cell">${r.stt || r.i}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td class="name-cell">${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}${isMissingPhone(r.ph) ? ' <span class="tag r" style="font-size:10px;padding:1px 5px" title="Thiếu số điện thoại">Thiếu ĐT</span>' : ""}</td><td class="dob-cell">${esc(r.dob)}</td><td class="ward-cell">${esc(r.w)}</td><td class="mono" style="white-space:nowrap">${esc(r.bhxh || "—")}</td>${rs ? `<td class="res-cell">${tag(r)}</td><td class="dob-cell">${esc(r.v.ngay)}</td><td class="type-cell">${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td style="white-space:nowrap">${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>` : `<td class="type-cell">${esc(r.t)}</td>${adm ? `<td class="ctv-col">${esc(nm(r.ctv))}</td>` : ""}<td class="res-cell">${tag(r, adm)}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
+  $("tb").innerHTML = vis.slice(0, 300).map((r, idx) => `<tr class="row${ACTIVE_UID === r.uid ? " verifying" : ""}" data-uid="${r.uid}" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td class="stt-cell" title="STT gốc trên dữ liệu: ${esc(r.stt || r.i)}">${idx + 1}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td class="name-cell">${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}${isMissingPhone(r.ph) ? ' <span class="tag r" style="font-size:10px;padding:1px 5px" title="Thiếu số điện thoại">Thiếu ĐT</span>' : ""}</td><td class="dob-cell">${esc(r.dob)}</td><td class="ward-cell">${esc(r.w)}</td><td class="mono" style="white-space:nowrap">${esc(r.bhxh || "—")}</td>${rs ? `<td class="res-cell">${tag(r)}</td><td class="dob-cell">${esc(r.v.ngay)}</td><td class="type-cell">${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td style="white-space:nowrap">${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>` : `<td class="type-cell">${esc(r.t)}</td>${adm ? `<td class="ctv-col">${esc(nm(r.ctv))}</td>` : ""}<td class="res-cell">${tag(r, adm)}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
   $("cnt").textContent = vis.length.toLocaleString("vi-VN") + " hồ sơ" + (vis.length > 300 ? " (hiển thị 300 hồ sơ đầu, hãy lọc để thu hẹp)" : "");
   if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size;
 }
@@ -1622,7 +1622,7 @@ function analyzeBulkList() {
         if (!c.ctv && !blockedByPhone && missPh) note += ` · <span class="b">Thiếu ĐT</span>`;
         html += `<label class="bulk-row" style="margin-top:4px;cursor:pointer">
           <input type="checkbox" class="bk-dup-chk" value="${c.uid}" ${disabled} onchange="updateBulkBtnLabel()">
-          <span><b>STT ${esc(c.stt)} · ${esc(c.n)}</b> (${esc(c.dob)}) — <span class="area-pill">${esc(c.area)}</span>, ${esc(c.w)}<br>SĐT: ${esc(c.ph || "—")} · Mã BHXH: ${esc(c.bhxh || "—")} · ĐC: ${esc(c.ad)}${note}</span>
+          <span><b>STT gốc ${esc(c.stt)} · ${esc(c.n)}</b> (${esc(c.dob)}) — <span class="area-pill">${esc(c.area)}</span>, ${esc(c.w)}<br>SĐT: ${esc(c.ph || "—")} · Mã BHXH: ${esc(c.bhxh || "—")} · ĐC: ${esc(c.ad)}${note}</span>
         </label>`;
       });
       html += `</div>`;
@@ -1636,7 +1636,7 @@ function analyzeBulkList() {
   if (BULK_UNIQUE.length) {
     html += `<div class="bulk-sec"><strong class="c">✅ Phần còn lại đủ điều kiện &amp; sẵn sàng giao (${BULK_UNIQUE.length.toLocaleString("vi-VN")} người):</strong>
       <div style="max-height:160px;overflow:auto;margin-top:6px;border:1px solid var(--line);padding:6px 8px;background:var(--bg);font-size:12px">
-        ${BULK_UNIQUE.slice(0, 300).map((x, k) => `<div>${k + 1}. <b>STT ${esc(x.row.stt)} · ${esc(x.row.n)}</b> (${esc(x.row.dob)}) · SĐT: ${esc(x.row.ph || "—")} — ${esc(x.row.area)} · ${esc(x.row.w)}</div>`).join("")}
+        ${BULK_UNIQUE.slice(0, 300).map((x, k) => `<div>${k + 1}. <b>STT gốc ${esc(x.row.stt)} · ${esc(x.row.n)}</b> (${esc(x.row.dob)}) · SĐT: ${esc(x.row.ph || "—")} — ${esc(x.row.area)} · ${esc(x.row.w)}</div>`).join("")}
         ${BULK_UNIQUE.length > 300 ? `<div style="color:var(--mut);margin-top:4px">… và ${(BULK_UNIQUE.length - 300).toLocaleString("vi-VN")} hồ sơ hợp lệ khác</div>` : ""}
       </div>
     </div>`;
@@ -1645,7 +1645,7 @@ function analyzeBulkList() {
   if (BULK_NO_PHONE.length) {
     html += `<div class="bulk-sec"><strong class="r">📵 Tự loại bỏ do không có số điện thoại (${BULK_NO_PHONE.length.toLocaleString("vi-VN")} người):</strong>
       <div style="max-height:125px;overflow:auto;margin-top:6px;border:1px solid rgba(213,0,28,.35);padding:6px 8px;background:var(--bg);font-size:12px;color:var(--mut)">
-        ${BULK_NO_PHONE.slice(0, 200).map((x, k) => `<div>${k + 1}. STT ${esc(x.row.stt)} · <b>${esc(x.row.n)}</b> (${esc(x.row.dob)}) — ${esc(x.row.area)} · ${esc(x.row.w)} <span class="r">[Thiếu ĐT]</span></div>`).join("")}
+        ${BULK_NO_PHONE.slice(0, 200).map((x, k) => `<div>${k + 1}. STT gốc ${esc(x.row.stt)} · <b>${esc(x.row.n)}</b> (${esc(x.row.dob)}) — ${esc(x.row.area)} · ${esc(x.row.w)} <span class="r">[Thiếu ĐT]</span></div>`).join("")}
         ${BULK_NO_PHONE.length > 200 ? `<div style="margin-top:4px">… và ${(BULK_NO_PHONE.length - 200).toLocaleString("vi-VN")} hồ sơ thiếu SĐT khác</div>` : ""}
       </div>
     </div>`;
@@ -1654,7 +1654,7 @@ function analyzeBulkList() {
   if (BULK_ASSIGNED.length) {
     html += `<div class="bulk-sec"><strong style="color:var(--mut)">🔒 Bỏ qua vì trùng đã giao cho CTV trước đó (${BULK_ASSIGNED.length.toLocaleString("vi-VN")} người):</strong>
       <div style="max-height:110px;overflow:auto;margin-top:6px;border:1px solid var(--line);padding:6px 8px;background:var(--bg);font-size:12px;color:var(--mut)">
-        ${BULK_ASSIGNED.slice(0, 200).map((x, k) => `<div>${k + 1}. STT ${esc(x.row.stt)} · ${esc(x.row.n)} (${esc(x.row.area)}) → Đang giao cho <b>${esc(nm(x.row.ctv))}</b></div>`).join("")}
+        ${BULK_ASSIGNED.slice(0, 200).map((x, k) => `<div>${k + 1}. STT gốc ${esc(x.row.stt)} · ${esc(x.row.n)} (${esc(x.row.area)}) → Đang giao cho <b>${esc(nm(x.row.ctv))}</b></div>`).join("")}
         ${BULK_ASSIGNED.length > 200 ? `<div style="margin-top:4px">… và ${(BULK_ASSIGNED.length - 200).toLocaleString("vi-VN")} hồ sơ đã giao khác</div>` : ""}
       </div>
     </div>`;
@@ -1987,13 +1987,14 @@ function renderMonthlyPreview() {
   const totalFiles = ctvSummary.reduce((s, x) => s + x.fileCount, 0);
   const activeCtv = ctvSummary.filter(x => x.monthDone > 0).length;
 
-  const tblRows = ctvSummary.map(x => `<tr>
+  const tblRows = ctvSummary.map((x, idx) => `<tr>
+    <td class="stt-cell">${idx + 1}</td>
     <td><b>${esc(x.n)}</b><br><span style="color:var(--mut);font-size:11px">${esc(x.u)}</span></td>
     <td style="text-align:right">${x.assigned.toLocaleString("vi-VN")}</td>
     <td style="text-align:right;font-weight:600;color:var(--ok)">${x.monthDone.toLocaleString("vi-VN")}</td>
     <td style="text-align:right">${x.totalDone.toLocaleString("vi-VN")}</td>
     <td style="text-align:right">${pcInt(x.totalDone, x.assigned)}</td>
-  </tr>`).join("") || `<tr><td colspan="5" style="color:var(--mut);text-align:center">Chưa có dữ liệu cộng tác viên</td></tr>`;
+  </tr>`).join("") || `<tr><td colspan="6" style="color:var(--mut);text-align:center">Chưa có dữ liệu cộng tác viên</td></tr>`;
 
   $("rp_preview").innerHTML = `<div class="bulk-box">
     <div><strong>Xem trước kỳ báo cáo Tháng ${pad2(m)}/${y}:</strong></div>
@@ -2006,7 +2007,7 @@ function renderMonthlyPreview() {
   </div>
   <div class="tw" style="margin-top:10px;max-height:240px;overflow:auto">
     <table class="rpt-tbl">
-      <thead><tr><th>Cộng tác viên</th><th style="text-align:right">Được giao</th><th style="text-align:right">XM tháng ${pad2(m)}</th><th style="text-align:right">Lũy kế</th><th style="text-align:right">Tỷ lệ</th></tr></thead>
+      <thead><tr><th>STT</th><th>Cộng tác viên</th><th style="text-align:right">Được giao</th><th style="text-align:right">XM tháng ${pad2(m)}</th><th style="text-align:right">Lũy kế</th><th style="text-align:right">Tỷ lệ</th></tr></thead>
       <tbody>${tblRows}</tbody>
     </table>
   </div>
@@ -2253,7 +2254,7 @@ function renderCtvAssignBox(u, assignedRows) {
   }
   const liHtml = hist.map((it, idx) => {
     const sttRange = (it.fromStt !== "" && it.toStt !== "" && it.fromStt != null && it.toStt != null)
-      ? (String(it.fromStt) === String(it.toStt) ? `(STT ${esc(it.fromStt)})` : `(từ STT ${esc(it.fromStt)} đến ${esc(it.toStt)})`)
+      ? (String(it.fromStt) === String(it.toStt) ? `(STT gốc ${esc(it.fromStt)})` : `(từ STT gốc ${esc(it.fromStt)} đến ${esc(it.toStt)})`)
       : "";
     const datePart = it.date ? ` <span class="dt">(${esc(it.date)})</span>` : "";
     const editBtn = `<button type="button" class="ed-dt" onclick="openEditLogDate('${esc(u)}',${idx})" title="Cập nhật ngày giờ giao cho đợt này">Sửa ngày</button>`;
@@ -2280,7 +2281,7 @@ function openEditLogDate(u, idx) {
   $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button>
 <span class="lbl">Cập nhật thời gian giao</span>
 <h3>${esc(it.label)} — ${esc(nm(u))}</h3>
-<p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Số lượng: <b>${it.count.toLocaleString("vi-VN")}</b> hồ sơ (từ STT ${esc(it.fromStt)} đến ${esc(it.toStt)}) · Khu vực <b>${esc(it.area)}</b></p>
+<p style="font-size:13px;color:var(--mut);margin:4px 0 12px">Số lượng: <b>${it.count.toLocaleString("vi-VN")}</b> hồ sơ (từ STT gốc ${esc(it.fromStt)} đến ${esc(it.toStt)}) · Khu vực <b>${esc(it.area)}</b></p>
 <label>Ngày giao (ngày/tháng/năm)
   <div class="vdate-wrap">
     <input type="text" id="lg_d" value="${esc(dVal)}" placeholder="dd/mm/yyyy" maxlength="10" oninput="fmtVNInput(this)">
@@ -2348,7 +2349,7 @@ function us() {
 </div>
 <span id="um" class="sx"></span></div>
 <p style="font-size:12.5px;color:var(--mut);margin:0 0 10px">Bấm trực tiếp vào từng dòng <strong>Cộng tác viên</strong> để xem chi tiết lịch sử các lần được giao (ngày giao, số lượng, khoảng STT gốc, khu vực). Tài khoản <strong>Người kiểm duyệt</strong> chỉ xem được thống kê Tổng quan.</p>
-<div class="tw"><table><thead><tr><th>Họ tên</th><th>Tài khoản</th><th>Vai trò</th><th>SĐT</th><th>Đã XM</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${U.map(u => {
+<div class="tw"><table><thead><tr><th>STT</th><th>Họ tên</th><th>Tài khoản</th><th>Vai trò</th><th>SĐT</th><th>Đã XM</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${U.map((u, idx) => {
     const isRev = u.role === "reviewer";
     const a = isRev ? [] : R.filter(r => r.ctv == u.u);
     const done = isRev ? 0 : a.filter(isVerified).length;
@@ -2362,6 +2363,7 @@ function us() {
       ? '<td style="color:var(--mut)">—</td>'
       : `<td style="white-space:nowrap"><b>${done.toLocaleString("vi-VN")}</b>/${a.length.toLocaleString("vi-VN")} (${pcInt(done, a.length)})</td>`;
     const mainRow = `<tr${isRev ? "" : ` class="row" onclick="toggleCtvHistory('${esc(u.u)}')" title="Bấm để xem/ẩn chi tiết các lần được giao của ${esc(u.n)}"`}>
+      <td class="stt-cell">${idx + 1}</td>
       <td><b>${esc(u.n)}</b>${isRev ? "" : subHint}</td>
       <td><code>${esc(u.u)}</code></td>
       <td>${roleTag}</td>
@@ -2371,7 +2373,7 @@ function us() {
       <td style="white-space:nowrap" onclick="event.stopPropagation()">${isRev ? "" : `<button class="tg" onclick="go('ls','${u.u}')">Xem danh sách</button> `}<button class="tg" onclick="editU('${esc(u.u)}')">Sửa</button> <button class="tg" onclick="lockU('${esc(u.u)}',${u.lock ? 0 : 1})">${u.lock ? "Mở khóa" : "Khóa"}</button> <button class="tg" onclick="pw('${esc(u.u)}')">Đặt lại MK</button> <button class="tg del" onclick="delU('${esc(u.u)}')">Xóa</button></td>
     </tr>`;
     const detailRow = isOpen
-      ? `<tr class="ctv-hist-row"><td colspan="7">${renderCtvAssignBox(u.u, a)}</td></tr>`
+      ? `<tr class="ctv-hist-row"><td colspan="8">${renderCtvAssignBox(u.u, a)}</td></tr>`
       : "";
     return mainRow + detailRow;
   }).join("")}</tbody></table></div>`;
@@ -2756,8 +2758,10 @@ function op(uid) {
     </div>`;
   }).join("");
 
+  const visIdx = vis.findIndex(x => x.uid === uid);
+  const sttDisp = visIdx >= 0 ? (visIdx + 1) : (R.findIndex(x => x.uid === uid) + 1);
   $("dr").innerHTML = `<button class="x" onclick="closeDr()" aria-label="Đóng">×</button>
-<span class="lbl">${esc(r.area)} · STT ${r.stt || r.i} · ${esc(r.t)}</span>
+<span class="lbl" title="STT gốc trên dữ liệu: ${esc(r.stt || r.i)}">${esc(r.area)} · STT ${sttDisp > 0 ? sttDisp : (r.stt || r.i)} · ${esc(r.t)}</span>
 <h3>${esc(r.n)}</h3>${tag(r, me && me.role === "admin")}
 <div style="margin-top:12px">${row("Ngày sinh / Giới tính", r.dob + " · " + r.sex)}${row("Phường/Xã", r.w)}${row("Khu vực", r.area)}${row("CTV phụ trách", nm(r.ctv))}</div>
 
