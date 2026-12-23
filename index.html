@@ -134,6 +134,18 @@ td{padding:11px 14px;border-top:1px solid var(--line)}tr.row{cursor:pointer}tr.r
 .note-cell.empty{color:var(--mut)}
 .prog{height:6px;background:var(--soft);margin:6px 0}.prog i{display:block;height:100%;background:var(--red)}
 .banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--red);padding:10px 16px;margin-bottom:20px;font-size:13px}
+.tg.on-blue{border-color:var(--blue);color:var(--blue);background:rgba(29,78,216,.08);font-weight:500}
+.q-multi-box{width:100%;max-width:100%;border:1px solid var(--line);border-left:4px solid var(--blue);background:var(--soft);border-radius:3px;padding:12px 14px;margin-bottom:14px;overflow:hidden}
+.q-multi-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.q-multi-opts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--fg)}
+.q-multi-opts label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.q-multi-opts input[type=checkbox]{min-width:0;width:auto;margin:0}
+#qm{width:100%;min-width:0;max-width:100%;min-height:84px;max-height:240px;resize:vertical;font-size:13.5px;line-height:1.45;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.q-multi-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.q-multi-stat{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--fg);overflow-wrap:anywhere;word-break:break-word}
+.q-miss-box{margin-top:6px;padding:8px 10px;background:var(--bg);border:1px solid rgba(213,0,28,.35);border-radius:3px;font-size:12px;max-height:110px;overflow:auto;overflow-wrap:anywhere}
+.q-warn-box{margin-top:6px;padding:8px 10px;background:var(--bg);border:1px solid rgba(217,119,6,.45);border-radius:3px;font-size:12px;max-height:110px;overflow:auto;overflow-wrap:anywhere}
+.q-inline-stat{margin:-6px 0 12px;padding:8px 12px;background:var(--soft);border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:3px;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 
 
 /* Thông báo nội bộ */
@@ -438,6 +450,8 @@ let ASSIGN_LOGS = [];
 let NOTIFS = [], CLIENT_NOTIF_VER = "", NOTIF_BANNER_DISMISSED_ID = "";
 let NT_SCOPE = "all", NT_SELECTED = new Set(), NT_PICK_Q = "", NT_READERS_OPEN = new Set();
 let ACTIVE_UID = "";
+let SINGLE_Q_VAL = "", MULTI_Q_OPEN = false, MULTI_Q_TEXT = "", MULTI_Q_EXACT = true, MULTI_Q_ADJ = true;
+let MULTI_Q_MISSING = [], MULTI_Q_MISSING_HIDDEN = [], MULTI_Q_MISSING_OTHER = [];
 const EXPANDED_CTV = new Set();
 function syncActiveRowUI() {
   const tb = $("tb");
@@ -1043,6 +1057,8 @@ function logout(msg, silent) {
   TOKEN = ""; me = null; R = []; U = []; ASSIGN_LOGS = []; NOTIFS = []; NOTIF_BANNER_DISMISSED_ID = "";
   NT_SCOPE = "all"; NT_SELECTED.clear(); NT_PICK_Q = ""; NT_READERS_OPEN.clear();
   sel.clear(); EXPANDED_CTV.clear(); SYNC_NOTICE = "";
+  SINGLE_Q_VAL = ""; MULTI_Q_OPEN = false; MULTI_Q_TEXT = ""; MULTI_Q_EXACT = true; MULTI_Q_ADJ = true;
+  MULTI_Q_MISSING = []; MULTI_Q_MISSING_HIDDEN = []; MULTI_Q_MISSING_OTHER = [];
   CLIENT_DATA_VER = ""; CLIENT_USER_VER = ""; CLIENT_CTV_VER = ""; CLIENT_SEQ = 0; CLIENT_NOTIF_VER = ""; SYNC_ERR_COUNT = 0;
   Object.keys(AREA_CACHE).forEach(k => delete AREA_CACHE[k]);
   idbClear();
@@ -1332,7 +1348,8 @@ function ls() {
   const activeCtvs = ctvUsers().filter(u => !u.lock);
   return areaBanner() + head + prog + `<h2>${rs ? "Kết quả xác minh của tôi" : adm ? "Danh sách người hưởng — " + esc(CUR_AREA) : "Danh sách được giao — " + esc(CUR_AREA)}</h2>
 <div class="tools">
-  <input type="search" id="q" placeholder="Tìm họ tên, mã BHXH, CCCD, địa chỉ, SĐT, ghi chú…" oninput="fillTable()">
+  <input type="search" id="q" value="${esc(MULTI_Q_OPEN ? "" : SINGLE_Q_VAL)}" placeholder="${MULTI_Q_OPEN ? "Đang tìm theo khung nhiều mã bên dưới…" : "Tìm họ tên, mã BHXH, CCCD, SĐT… (dán nhiều mã được)"}"${MULTI_Q_OPEN ? ' disabled style="opacity:.6"' : ""} oninput="if(MULTI_Q_TEXT.trim()){MULTI_Q_TEXT='';}SINGLE_Q_VAL=this.value;fillTable()" onpaste="onSingleSearchPaste(event)">
+  <button type="button" id="btnMultiQ" class="tg${MULTI_Q_OPEN || MULTI_Q_TEXT.trim() ? " on-blue" : ""}" style="padding:8px 12px;font-size:12.5px" onclick="toggleMultiSearch()" title="Mở khung dán nhiều mã BHXH, CCCD, SĐT, Họ tên hoặc STT để tìm chính xác cùng lúc">${MULTI_Q_OPEN ? "Thu gọn khung mã" : (MULTI_Q_TEXT.trim() ? "Nhiều mã (đang lọc)" : "Nhiều mã")}</button>
   ${adm ? `<select id="fc" onchange="fillTable()"><option value="">Tất cả CTV</option><option value="_"${pre == "_" ? " selected" : ""}>Chưa giao</option>${ctvUsers().map(u => `<option value="${u.u}"${pre == u.u ? " selected" : ""}>${esc(u.n)} (${esc(u.u)})</option>`).join("")}</select>` : ""}
   ${rs ? "" : `<select id="fs" onchange="fillTable()"><option value="">Mọi trạng thái</option><option value="d"${preSt == "d" ? " selected" : ""}>Đã xác minh (tất cả)</option><option value="n"${preSt == "n" ? " selected" : ""}>Chưa xác minh</option>${Object.keys(TT).map(k => `<option value="tt:${k}"${preSt == "tt:" + k ? " selected" : ""}>${k}/ ${esc(TT[k])}</option>`).join("")}</select>`}
   <select id="fa" onchange="fillTable()" title="Lọc theo mức độ đầy đủ của địa chỉ chi tiết">
@@ -1347,6 +1364,29 @@ function ls() {
   </select>
   <select id="fw" onchange="fillTable()"><option value="">Tất cả phường/xã</option>${W.map(w => `<option>${esc(w)}</option>`).join("")}</select>
   <button type="button" class="cta green" style="padding:8px 14px;font-size:12.5px" onclick="exportExcel()" title="Xuất danh sách hiện tại ra file Excel">Xuất Excel</button>
+</div>
+<div id="q_inline_stat" class="q-inline-stat" hidden></div>
+<div id="qMultiBox" class="q-multi-box"${MULTI_Q_OPEN ? "" : " hidden"}>
+  <div class="q-multi-hd">
+    <span class="lbl" style="color:var(--fg)">Tìm chính xác nhiều mã cùng lúc (Mã BHXH, CCCD, SĐT, Họ tên đầy đủ, STT)</span>
+    <div class="q-multi-opts">
+      <label title="Chỉ trả về các hồ sơ khớp chính xác hoàn toàn với từng mã"><input type="checkbox" id="qm_exact"${MULTI_Q_EXACT ? " checked" : ""} onchange="MULTI_Q_EXACT=this.checked;fillTable()"><span>Khớp chính xác</span></label>
+      <label title="Đối chiếu thêm cả Mã BHXH, CCCD, SĐT đã đính chính sau xác minh"><input type="checkbox" id="qm_adj"${MULTI_Q_ADJ ? " checked" : ""} onchange="MULTI_Q_ADJ=this.checked;fillTable()"><span>Gồm số đính chính</span></label>
+    </div>
+  </div>
+  <textarea id="qm" placeholder="Dán 1 cột từ Excel / Google Sheet hoặc nhập nhiều mã cách nhau bằng xuống dòng, dấu phẩy (,), chấm phẩy (;) hoặc khoảng trắng…
+Ví dụ:
+7912345678
+079055001234, 0903123456
+Nguyễn Văn An" oninput="MULTI_Q_TEXT=this.value;fillTable()">${esc(MULTI_Q_TEXT)}</textarea>
+  <div class="q-multi-actions">
+    <button type="button" class="tg" style="padding:5px 10px;font-size:12px" onclick="clearMultiSearch(false)">Xóa danh sách</button>
+    <button type="button" id="btnCopyMissQ" class="tg del" style="padding:5px 10px;font-size:12px" hidden onclick="copyMissingSearchCodes()">Sao chép mã chưa khớp</button>
+    <button type="button" class="tg" style="padding:5px 10px;font-size:12px" onclick="toggleMultiSearch()">Thu gọn</button>
+    <span style="font-size:11.5px;color:var(--mut)">Giữ nguyên thứ tự mã dán vào &amp; tự khớp cả khi Excel làm mất số 0 đầu.</span>
+  </div>
+  <div id="qm_stat" class="q-multi-stat"></div>
+  <textarea id="qm_miss_ta" readonly hidden style="min-height:64px;margin-top:6px;font-size:12px"></textarea>
 </div>
 ${adm ? `<div class="tools" style="background:var(--soft);padding:10px 12px;border:1px solid var(--line);border-radius:3px">
   <label for="as" style="font-size:12.5px;font-weight:500;color:var(--fg);white-space:nowrap">Chọn CTV:</label>
@@ -1367,10 +1407,289 @@ ${adm ? `<div class="tools" style="background:var(--soft);padding:10px 12px;bord
 <div class="tw ben-tw"><table class="ben-tbl"><thead><tr>${adm ? '<th><input type="checkbox" onchange="selAll(this.checked)"></th>' : ""}<th>STT</th>${isAll ? "<th>Khu vực</th>" : ""}<th>Họ và tên</th><th>Ngày sinh</th><th>Phường/Xã</th><th>Mã số BHXH</th>${rs ? "<th>Tình trạng</th><th>Ngày XM</th><th>Hình thức</th><th>Hồ sơ</th><th>Ghi chú</th>" : `<th>Loại hưởng</th>${adm ? "<th>CTV</th>" : ""}<th>Kết quả</th><th>Ghi chú</th>`}</tr></thead><tbody id="tb"></tbody></table></div><p class="lbl" id="cnt"></p>`;
 }
 
+const canonCode_ = s => {
+  const d = String(s || "").replace(/\D/g, "");
+  if (!d) return "";
+  return d.length >= 7 ? d.replace(/^0+/, "") : d;
+};
+const isLikelyCodeSeg_ = s => /^[\d\s.\-()+]+$/.test(s) && /\d/.test(s);
+
+function parseSearchTokens_(raw, forceMulti) {
+  const txt = String(raw || "").trim();
+  if (!txt) return { isMulti: false, rawCount: 0, dupCount: 0, tokens: [] };
+  const hasHardSep = /[\r\n,;\t|]/.test(txt);
+  const segs = txt.split(/[\r\n,;\t|]+/).map(x => x.trim()).filter(Boolean);
+  const expanded = [];
+  segs.forEach(seg => {
+    if (isLikelyCodeSeg_(seg)) {
+      const parts = seg.split(/\s+/).filter(Boolean);
+      const allLongCodes = parts.length > 1 && parts.every(p => p.replace(/\D/g, "").length >= 6);
+      const looksSpacedPhone = /^(?:0|\+?84\b)/.test(seg);
+      const allShortStts = parts.length > 1 && !looksSpacedPhone && (forceMulti || hasHardSep) && parts.every(p => /^\d{1,5}$/.test(p));
+      if (allLongCodes || allShortStts) {
+        parts.forEach(p => expanded.push(p));
+        return;
+      }
+    }
+    expanded.push(seg);
+  });
+
+  const isMulti = Boolean(forceMulti || hasHardSep || expanded.length > 1);
+  if (!isMulti) return { isMulti: false, rawCount: 1, dupCount: 0, tokens: [] };
+
+  const seen = new Set();
+  const tokens = [];
+  let dupCount = 0;
+
+  expanded.forEach(rawTok => {
+    const label = rawTok.trim();
+    if (!label) return;
+    let tokObj = null;
+    const mSttPrefix = label.match(/^stt\s*[:#\-]?\s*(\d{1,5})$/i);
+    if (mSttPrefix) {
+      const sttNorm = String(parseInt(mSttPrefix[1], 10));
+      tokObj = { kind: "stt", val: sttNorm, key: "stt:" + sttNorm, label, idx: tokens.length };
+    } else if (isLikelyCodeSeg_(label)) {
+      const digits = label.replace(/\D/g, "");
+      if (digits.length >= 6) {
+        const c = canonCode_(digits);
+        if (!c) return;
+        tokObj = { kind: "code", val: c, digits, key: "code:" + c, label, idx: tokens.length };
+      } else if (digits.length > 0) {
+        const sttNorm = String(parseInt(digits, 10));
+        tokObj = { kind: "stt", val: sttNorm, key: "stt:" + sttNorm, label, idx: tokens.length };
+      }
+    } else {
+      const nVal = normText(label);
+      if (!nVal) return;
+      tokObj = { kind: "text", val: nVal, key: "text:" + nVal, label, idx: tokens.length };
+    }
+    if (!tokObj) return;
+    if (seen.has(tokObj.key)) { dupCount++; return; }
+    seen.add(tokObj.key);
+    tokens.push(tokObj);
+  });
+
+  return { isMulti: true, rawCount: tokens.length + dupCount, dupCount, tokens };
+}
+
+function getRowExactKeys_(r, includeAdj) {
+  const codes = new Set();
+  const addCode = raw => {
+    const s = String(raw || "").trim();
+    if (!s) return;
+    s.split(/[/,;|\n]+|\s+[-–—]\s+/).forEach(part => {
+      const c = canonCode_(part);
+      if (c && c.length >= 6) codes.add(c);
+    });
+  };
+  addCode(r.bhxh);
+  addCode(r.c);
+  addCode(r.ph);
+  if (includeAdj && isVerified(r) && r.v && r.v.adj) {
+    addCode(r.v.adj.bhxh);
+    addCode(r.v.adj.cccd);
+    addCode(r.v.adj.sdt);
+  }
+  const sttNorm = r.stt !== "" && r.stt != null && !isNaN(+r.stt) ? String(parseInt(r.stt, 10)) : "";
+  const nameNorm = normText(r.n);
+  return { codes, sttNorm, nameNorm };
+}
+
+function getRowSearchText_(r, includeAdj) {
+  const adj = (includeAdj && isVerified(r) && r.v && r.v.adj) ? r.v.adj : null;
+  const codeRaw = [r.bhxh, r.c, r.ph];
+  if (adj) codeRaw.push(adj.bhxh, adj.cccd, adj.sdt);
+  const codeDigits = [];
+  codeRaw.forEach(val => {
+    String(val || "").split(/[/,;|\n]+|\s+[-–—]\s+/).forEach(part => {
+      const d = part.replace(/\D/g, "");
+      if (d) {
+        codeDigits.push(d);
+        const c = canonCode_(d);
+        if (c && c !== d) codeDigits.push(c);
+      }
+    });
+  });
+  const parts = [r.n, r.bhxh, r.ad, r.c, r.ph, r.stt, (r.v && r.v.gc) || "", codeDigits.join(" ")];
+  if (adj) parts.push(adj.bhxh, adj.cccd, adj.sdt, adj.dc);
+  return normText(parts.join(" "));
+}
+
+function matchMultiTokensOnPool_(pool, parsed, exactMode, includeAdj) {
+  const hitRows = [];
+  const hitTokenKeys = new Set();
+  const matchOrder = new Map();
+  const matchLabel = new Map();
+
+  if (!parsed.tokens.length) return { hitRows, hitTokenKeys, matchOrder, matchLabel };
+
+  if (exactMode) {
+    const codeMap = new Map();
+    const sttMap = new Map();
+    const textMap = new Map();
+    parsed.tokens.forEach(tk => {
+      if (tk.kind === "code") codeMap.set(tk.val, tk);
+      else if (tk.kind === "stt") sttMap.set(tk.val, tk);
+      else textMap.set(tk.val, tk);
+    });
+
+    for (let i = 0; i < pool.length; i++) {
+      const r = pool[i];
+      const ks = getRowExactKeys_(r, includeAdj);
+      let firstTk = null;
+      const labels = [];
+
+      if (codeMap.size && ks.codes.size) {
+        ks.codes.forEach(c => {
+          const tk = codeMap.get(c);
+          if (tk) {
+            hitTokenKeys.add(tk.key);
+            if (!firstTk || tk.idx < firstTk.idx) firstTk = tk;
+            if (!labels.includes(tk.label)) labels.push(tk.label);
+          }
+        });
+      }
+      if (sttMap.size && ks.sttNorm) {
+        const tk = sttMap.get(ks.sttNorm);
+        if (tk) {
+          hitTokenKeys.add(tk.key);
+          if (!firstTk || tk.idx < firstTk.idx) firstTk = tk;
+          if (!labels.includes(tk.label)) labels.push(tk.label);
+        }
+      }
+      if (textMap.size && ks.nameNorm) {
+        const tk = textMap.get(ks.nameNorm);
+        if (tk) {
+          hitTokenKeys.add(tk.key);
+          if (!firstTk || tk.idx < firstTk.idx) firstTk = tk;
+          if (!labels.includes(tk.label)) labels.push(tk.label);
+        }
+      }
+
+      if (firstTk) {
+        hitRows.push(r);
+        matchOrder.set(r.uid, firstTk.idx);
+        matchLabel.set(r.uid, labels.join(", "));
+      }
+    }
+  } else {
+    for (let i = 0; i < pool.length; i++) {
+      const r = pool[i];
+      const hay = getRowSearchText_(r, includeAdj);
+      let firstTk = null;
+      const labels = [];
+      for (let j = 0; j < parsed.tokens.length; j++) {
+        const tk = parsed.tokens[j];
+        const hit = tk.kind === "code"
+          ? (hay.includes(tk.val) || hay.includes(tk.digits))
+          : hay.includes(tk.val);
+        if (hit) {
+          hitTokenKeys.add(tk.key);
+          if (!firstTk) firstTk = tk;
+          if (labels.length < 4 && !labels.includes(tk.label)) labels.push(tk.label);
+        }
+      }
+      if (firstTk) {
+        hitRows.push(r);
+        matchOrder.set(r.uid, firstTk.idx);
+        matchLabel.set(r.uid, labels.join(", "));
+      }
+    }
+  }
+
+  hitRows.sort((a, b) => {
+    const oa = matchOrder.get(a.uid), ob = matchOrder.get(b.uid);
+    if (oa !== ob) return oa - ob;
+    const aa = String(a.area || "").localeCompare(String(b.area || ""));
+    if (aa !== 0) return aa;
+    return (+a.stt || 0) - (+b.stt || 0);
+  });
+
+  return { hitRows, hitTokenKeys, matchOrder, matchLabel };
+}
+
+function onSingleSearchPaste(ev) {
+  const txt = (ev.clipboardData || window.clipboardData) ? (ev.clipboardData || window.clipboardData).getData("text") : "";
+  if (!txt) return;
+  const parsed = parseSearchTokens_(txt, false);
+  if (parsed.isMulti) {
+    ev.preventDefault();
+    MULTI_Q_OPEN = true;
+    MULTI_Q_TEXT = txt;
+    SINGLE_Q_VAL = "";
+    render();
+    setTimeout(() => {
+      const el = $("qm");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    }, 0);
+  }
+}
+
+function toggleMultiSearch() {
+  if (!MULTI_Q_OPEN) {
+    MULTI_Q_OPEN = true;
+    if (!MULTI_Q_TEXT.trim() && $("q") && $("q").value.trim()) {
+      MULTI_Q_TEXT = $("q").value.trim();
+      SINGLE_Q_VAL = "";
+    }
+  } else {
+    MULTI_Q_OPEN = false;
+  }
+  render();
+  if (MULTI_Q_OPEN) {
+    setTimeout(() => { if ($("qm")) $("qm").focus(); }, 0);
+  }
+}
+
+function clearMultiSearch(closePanel) {
+  MULTI_Q_TEXT = "";
+  MULTI_Q_MISSING = [];
+  MULTI_Q_MISSING_HIDDEN = [];
+  MULTI_Q_MISSING_OTHER = [];
+  if (closePanel) MULTI_Q_OPEN = false;
+  render();
+  if (!closePanel && $("qm")) $("qm").focus();
+}
+
+function clearSubFilters() {
+  pre = ""; preSt = "";
+  ["fc", "fs", "fa", "fp", "fw"].forEach(id => { if ($(id)) $(id).value = ""; });
+  fillTable();
+}
+
+async function copyMissingSearchCodes() {
+  const allMiss = [...MULTI_Q_MISSING, ...MULTI_Q_MISSING_HIDDEN, ...MULTI_Q_MISSING_OTHER];
+  if (!allMiss.length) return;
+  const txt = allMiss.join("\n");
+  try {
+    await navigator.clipboard.writeText(txt);
+    const btn = $("btnCopyMissQ");
+    if (btn) {
+      const old = btn.textContent;
+      btn.textContent = "✓ Đã sao chép " + allMiss.length + " mã";
+      setTimeout(() => { if ($("btnCopyMissQ")) $("btnCopyMissQ").textContent = old; }, 2000);
+    }
+  } catch (e) {
+    const ta = $("qm_miss_ta");
+    if (ta) {
+      ta.value = txt;
+      ta.hidden = false;
+      ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+    }
+  }
+}
+
 function fillTable() {
-  const q = ($("q").value || "").toLowerCase(), fc = $("fc") ? $("fc").value : "", fs = $("fs") ? $("fs").value : "", fa = $("fa") ? $("fa").value : "", fp = $("fp") ? $("fp").value : "", fw = $("fw").value, adm = me.role === "admin", rs = tab === "rs", isAll = String(CUR_GID) === "all";
-  vis = base().filter(r =>
-    (!q || (r.n + " " + r.bhxh + " " + r.ad + " " + r.c + " " + r.ph + " " + ((r.v && r.v.gc) || "")).toLowerCase().includes(q)) &&
+  const qEl = $("q");
+  const qRaw = qEl ? qEl.value : SINGLE_Q_VAL;
+  if (!MULTI_Q_OPEN && qEl) SINGLE_Q_VAL = qRaw;
+  const fc = $("fc") ? $("fc").value : "", fs = $("fs") ? $("fs").value : "", fa = $("fa") ? $("fa").value : "", fp = $("fp") ? $("fp").value : "", fw = $("fw").value;
+  const adm = me.role === "admin", rs = tab === "rs", isAll = String(CUR_GID) === "all";
+
+  const hasSubFilter = Boolean(fc || fs || fa || fp || fw || rs);
+  const subFiltered = base().filter(r =>
     (!fc || (fc == "_" ? !r.ctv : r.ctv == fc)) &&
     (!fs || (fs === "d" ? isVerified(r) : fs === "n" ? !isVerified(r) : fs.startsWith("tt:") ? (isVerified(r) && +r.v.tt === +fs.slice(3)) : true)) &&
     (!fa || (fa == "miss" ? r.missAd : !r.missAd)) &&
@@ -1378,9 +1697,117 @@ function fillTable() {
     (!fw || r.w == fw) &&
     (!rs || isVerified(r))
   );
-  $("tb").innerHTML = vis.slice(0, 300).map((r, idx) => `<tr class="row${ACTIVE_UID === r.uid ? " verifying" : ""}" data-uid="${r.uid}" onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td class="stt-cell" title="STT gốc trên dữ liệu: ${esc(r.stt || r.i)}">${idx + 1}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td class="name-cell">${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}${isMissingPhone(r.ph) ? ' <span class="tag r" style="font-size:10px;padding:1px 5px" title="Thiếu số điện thoại">Thiếu ĐT</span>' : ""}</td><td class="dob-cell">${esc(r.dob)}</td><td class="ward-cell">${esc(r.w)}</td><td class="mono" style="white-space:nowrap">${esc(r.bhxh || "—")}</td>${rs ? `<td class="res-cell">${tag(r)}</td><td class="dob-cell">${esc(r.v.ngay)}</td><td class="type-cell">${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td style="white-space:nowrap">${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>` : `<td class="type-cell">${esc(r.t)}</td>${adm ? `<td class="ctv-col">${esc(nm(r.ctv))}</td>` : ""}<td class="res-cell">${tag(r, adm)}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>`}</tr>`).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
-  $("cnt").textContent = vis.length.toLocaleString("vi-VN") + " hồ sơ" + (vis.length > 300 ? " (hiển thị 300 hồ sơ đầu, hãy lọc để thu hẹp)" : "");
+
+  const useMultiText = Boolean(MULTI_Q_TEXT.trim());
+  const parsed = useMultiText
+    ? parseSearchTokens_(MULTI_Q_TEXT, true)
+    : parseSearchTokens_(qRaw, false);
+
+  MULTI_Q_MISSING = [];
+  MULTI_Q_MISSING_HIDDEN = [];
+  MULTI_Q_MISSING_OTHER = [];
+
+  let matchLabelMap = null;
+  const isMulti = parsed.isMulti && parsed.tokens.length > 0;
+
+  if (isMulti) {
+    const res = matchMultiTokensOnPool_(subFiltered, parsed, MULTI_Q_EXACT, MULTI_Q_ADJ);
+    vis = res.hitRows;
+    matchLabelMap = res.matchLabel;
+
+    const missRaw = parsed.tokens.filter(tk => !res.hitTokenKeys.has(tk.key));
+    if (missRaw.length) {
+      const missParsed = { isMulti: true, rawCount: missRaw.length, dupCount: 0, tokens: missRaw };
+      let hiddenKeys = new Set();
+      if (hasSubFilter) {
+        hiddenKeys = matchMultiTokensOnPool_(base(), missParsed, MULTI_Q_EXACT, MULTI_Q_ADJ).hitTokenKeys;
+      }
+      const stillMiss = missRaw.filter(tk => !hiddenKeys.has(tk.key));
+      let otherKeys = new Set();
+      if (stillMiss.length && !isAll && AREA_CACHE["all"] && Array.isArray(AREA_CACHE["all"].rows)) {
+        const otherPool = AREA_CACHE["all"].rows.filter(r => String(r.gid) !== String(CUR_GID));
+        otherKeys = matchMultiTokensOnPool_(otherPool, { isMulti: true, rawCount: stillMiss.length, dupCount: 0, tokens: stillMiss }, MULTI_Q_EXACT, MULTI_Q_ADJ).hitTokenKeys;
+      }
+      missRaw.forEach(tk => {
+        if (hiddenKeys.has(tk.key)) MULTI_Q_MISSING_HIDDEN.push(tk.label);
+        else if (otherKeys.has(tk.key)) MULTI_Q_MISSING_OTHER.push(tk.label);
+        else MULTI_Q_MISSING.push(tk.label);
+      });
+    }
+  } else {
+    const q = (useMultiText ? MULTI_Q_TEXT.trim() : qRaw).toLowerCase().trim();
+    vis = subFiltered.filter(r =>
+      !q || (r.n + " " + r.bhxh + " " + r.ad + " " + r.c + " " + r.ph + " " + ((r.v && r.v.gc) || "") + ((isVerified(r) && r.v && r.v.adj) ? (" " + (r.v.adj.bhxh || "") + " " + (r.v.adj.cccd || "") + " " + (r.v.adj.sdt || "")) : "")).toLowerCase().includes(q)
+    );
+  }
+
+  const showLimit = isMulti ? Math.min(1000, Math.max(300, parsed.tokens.length)) : 300;
+  $("tb").innerHTML = vis.slice(0, showLimit).map((r, idx) => {
+    const mTip = matchLabelMap && matchLabelMap.get(r.uid) ? ` title="Khớp: ${esc(matchLabelMap.get(r.uid))}"` : "";
+    return `<tr class="row${ACTIVE_UID === r.uid ? " verifying" : ""}" data-uid="${r.uid}"${mTip} onclick="op('${r.uid}')">${adm ? `<td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(r.uid) ? "checked" : ""} onchange="tk('${r.uid}',this.checked)"></td>` : ""}<td class="stt-cell" title="STT gốc trên dữ liệu: ${esc(r.stt || r.i)}">${idx + 1}</td>${isAll ? `<td><span class="area-pill">${esc(r.area)}</span></td>` : ""}<td class="name-cell">${esc(r.n)}${r.missAd ? ' <span class="tag b" style="font-size:10px;padding:1px 5px" title="Địa chỉ chi tiết chỉ có tên Phường/Quận">Thiếu ĐC</span>' : ""}${isMissingPhone(r.ph) ? ' <span class="tag r" style="font-size:10px;padding:1px 5px" title="Thiếu số điện thoại">Thiếu ĐT</span>' : ""}</td><td class="dob-cell">${esc(r.dob)}</td><td class="ward-cell">${esc(r.w)}</td><td class="mono" style="white-space:nowrap">${esc(r.bhxh || "—")}</td>${rs ? `<td class="res-cell">${tag(r)}</td><td class="dob-cell">${esc(r.v.ngay)}</td><td class="type-cell">${HT[r.v.ht] ? HT[r.v.ht].split(" khi")[0] : ""}</td><td style="white-space:nowrap">${r.files && r.files.length ? "📎 " + r.files.length + " tệp" : "—"}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>` : `<td class="type-cell">${esc(r.t)}</td>${adm ? `<td class="ctv-col">${esc(nm(r.ctv))}</td>` : ""}<td class="res-cell">${tag(r, adm)}</td><td class="note-cell${r.v && r.v.gc ? "" : " empty"}">${r.v && r.v.gc ? esc(r.v.gc) : "—"}</td>`}</tr>`;
+  }).join("") || '<tr><td colspan="11" style="color:var(--mut)">Không có dữ liệu phù hợp</td></tr>';
+
+  const totalMiss = MULTI_Q_MISSING.length + MULTI_Q_MISSING_HIDDEN.length + MULTI_Q_MISSING_OTHER.length;
+  $("cnt").textContent = isMulti
+    ? `${vis.length.toLocaleString("vi-VN")} hồ sơ khớp từ ${parsed.tokens.length.toLocaleString("vi-VN")} mã tìm kiếm` + (totalMiss ? ` (${totalMiss.toLocaleString("vi-VN")} mã chưa khớp)` : "") + (vis.length > showLimit ? ` · hiển thị ${showLimit} hồ sơ đầu` : "")
+    : vis.length.toLocaleString("vi-VN") + " hồ sơ" + (vis.length > showLimit ? ` (hiển thị ${showLimit} hồ sơ đầu, hãy lọc để thu hẹp)` : "");
   if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size;
+
+  const btnMulti = $("btnMultiQ");
+  if (btnMulti) {
+    const active = MULTI_Q_OPEN || Boolean(MULTI_Q_TEXT.trim());
+    btnMulti.classList.toggle("on-blue", active);
+    btnMulti.textContent = MULTI_Q_OPEN
+      ? "Thu gọn khung mã"
+      : (useMultiText ? `Nhiều mã (${parsed.tokens.length})` : "Nhiều mã");
+  }
+
+  const statEl = $("qm_stat");
+  const copyBtn = $("btnCopyMissQ");
+  const missTa = $("qm_miss_ta");
+  if (missTa) { missTa.hidden = true; missTa.value = ""; }
+  if (copyBtn) {
+    copyBtn.hidden = totalMiss === 0;
+    copyBtn.textContent = totalMiss ? `Sao chép mã chưa khớp (${totalMiss})` : "Sao chép mã chưa khớp";
+  }
+
+  if (statEl) {
+    if (!isMulti) {
+      statEl.innerHTML = `<span style="color:var(--mut)">Chưa nhập danh sách mã. Dán 1 cột từ Excel/Sheet hoặc nhập nhiều mã để đối chiếu hàng loạt.</span>`;
+    } else {
+      const foundTok = parsed.tokens.length - totalMiss;
+      let h = `<div>Đã lọc <b>${parsed.tokens.length.toLocaleString("vi-VN")}</b> mã duy nhất`
+        + (parsed.dupCount ? ` <span style="color:var(--mut)">(bỏ ${parsed.dupCount} mã nhập trùng)</span>` : "")
+        + ` · Khớp <b class="c">${foundTok.toLocaleString("vi-VN")}/${parsed.tokens.length.toLocaleString("vi-VN")}</b> mã (<b class="c">${vis.length.toLocaleString("vi-VN")}</b> hồ sơ)`
+        + (totalMiss ? ` · Chưa khớp <b class="r">${totalMiss.toLocaleString("vi-VN")}</b> mã` : ` · <span class="c"><b>Tìm thấy đủ tất cả mã</b></span>`)
+        + `</div>`;
+      if (MULTI_Q_MISSING_HIDDEN.length) {
+        h += `<div class="q-warn-box"><strong class="b">Ẩn do bộ lọc khác (${MULTI_Q_MISSING_HIDDEN.length} mã):</strong> ${MULTI_Q_MISSING_HIDDEN.slice(0, 60).map(esc).join(", ")}${MULTI_Q_MISSING_HIDDEN.length > 60 ? "…" : ""} <button type="button" class="tg" style="padding:2px 8px;font-size:11px;margin-left:6px" onclick="clearSubFilters()">Bỏ lọc phụ</button></div>`;
+      }
+      if (MULTI_Q_MISSING_OTHER.length) {
+        h += `<div class="q-warn-box"><strong class="p">Thuộc khu vực khác (${MULTI_Q_MISSING_OTHER.length} mã):</strong> ${MULTI_Q_MISSING_OTHER.slice(0, 60).map(esc).join(", ")}${MULTI_Q_MISSING_OTHER.length > 60 ? "…" : ""} <button type="button" class="tg" style="padding:2px 8px;font-size:11px;margin-left:6px" onclick="switchArea('all')">Xem cả 03 khu vực</button></div>`;
+      }
+      if (MULTI_Q_MISSING.length) {
+        h += `<div class="q-miss-box"><strong class="r">Không tìm thấy (${MULTI_Q_MISSING.length} mã):</strong> ${MULTI_Q_MISSING.slice(0, 80).map(esc).join(", ")}${MULTI_Q_MISSING.length > 80 ? `… (+${MULTI_Q_MISSING.length - 80} mã)` : ""}</div>`;
+      }
+      statEl.innerHTML = h;
+    }
+  }
+
+  const inlineStat = $("q_inline_stat");
+  if (inlineStat) {
+    if (!MULTI_Q_OPEN && isMulti) {
+      const foundTok = parsed.tokens.length - totalMiss;
+      const modeTxt = MULTI_Q_EXACT ? "chính xác" : "gần đúng";
+      inlineStat.hidden = false;
+      inlineStat.innerHTML = `<span>Đang tìm ${modeTxt} <b>${parsed.tokens.length}</b> mã · Khớp <b class="c">${foundTok}/${parsed.tokens.length}</b> mã (<b>${vis.length}</b> hồ sơ)`
+        + (totalMiss ? ` · <b class="r">${totalMiss} mã chưa khớp</b>` : "")
+        + `</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="tg" style="padding:4px 9px;font-size:11.5px" onclick="toggleMultiSearch()">Xem chi tiết mã</button><button type="button" class="tg" style="padding:4px 9px;font-size:11.5px" onclick="SINGLE_Q_VAL='';clearMultiSearch(true)">Xóa lọc</button></span>`;
+    } else {
+      inlineStat.hidden = true;
+      inlineStat.innerHTML = "";
+    }
+  }
 }
 
 function tk(uid, on) { on ? sel.add(uid) : sel.delete(uid); if ($("sc")) $("sc").textContent = "Đã chọn " + sel.size; }
